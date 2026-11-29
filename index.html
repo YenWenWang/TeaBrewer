@@ -211,14 +211,28 @@
             <!-- Key Brew Parameters -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div class="rounded-xl bg-[#FAF8F4] border border-[#E5DEC9] p-3">
-                <div class="text-xs text-[#5C635E]" data-i18n="param_temp">Water Temp</div>
-                <div id="recTempVal" class="text-2xl font-bold text-[#1F2421] mt-0.5">95°C</div>
-                <div id="recTempNote" class="text-[11px] text-[#2F5D50] mt-0.5"></div>
+                <div class="flex items-center justify-between gap-1">
+                  <div class="text-xs text-[#5C635E]" data-i18n="param_temp">Water Temp</div>
+                  <button type="button" id="resetTempOverrideBtn" class="hidden px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">Reset</button>
+                </div>
+                <div class="flex items-baseline gap-1 mt-0.5">
+                  <input id="brewTempInput" type="number" min="1" max="100" step="1" value="95" class="w-16 text-2xl font-bold text-[#1F2421] bg-white border border-[#E5DEC9] focus:border-[#2F5D50] focus:outline-none rounded-lg px-1.5 py-0.5 tabular-nums" />
+                  <span class="text-lg font-bold text-[#5C635E]">°C</span>
+                  <span id="recTempVal" class="hidden"></span>
+                </div>
+                <div id="recTempNote" class="text-[11px] text-[#2F5D50] mt-1"></div>
               </div>
               <div class="rounded-xl bg-[#FAF8F4] border border-[#E5DEC9] p-3">
-                <div class="text-xs text-[#5C635E]" data-i18n="param_leaf">Tea Leaf</div>
-                <div id="recLeafVal" class="text-2xl font-bold text-[#1F2421] mt-0.5">7.2 g</div>
-                <div id="recLeafNote" class="text-[11px] text-[#5C635E] mt-0.5"></div>
+                <div class="flex items-center justify-between gap-1">
+                  <div class="text-xs text-[#5C635E]" data-i18n="param_leaf">Tea Leaf</div>
+                  <button type="button" id="resetGramsOverrideBtn" class="hidden px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition">Reset</button>
+                </div>
+                <div class="flex items-baseline gap-1 mt-0.5">
+                  <input id="brewGramsInput" type="number" min="0.5" max="50" step="0.5" value="7.2" class="w-16 text-2xl font-bold text-[#1F2421] bg-white border border-[#E5DEC9] focus:border-[#2F5D50] focus:outline-none rounded-lg px-1.5 py-0.5 tabular-nums" />
+                  <span class="text-lg font-bold text-[#5C635E]">g</span>
+                  <span id="recLeafVal" class="hidden"></span>
+                </div>
+                <div id="recLeafNote" class="text-[11px] text-[#5C635E] mt-1"></div>
               </div>
               <div class="rounded-xl bg-[#FAF8F4] border border-[#E5DEC9] p-3">
                 <div class="flex items-center justify-between gap-1">
@@ -292,7 +306,7 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button type="button" id="sessUnderBtn" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition" data-i18n="btn_poured_early">Poured Early (-30%)</button>
                   <button type="button" id="sessOverBtn" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 transition" data-i18n="btn_oversteeped">Over-steeped (+50%)</button>
-                  <button type="button" id="sessResetBtn" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-400 transition" data-i18n="btn_new_session">New Session</button>
+                  <button type="button" id="sessResetBtn" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-semibold transition" data-i18n="btn_new_session">Done</button>
                 </div>
               </div>
 
@@ -324,11 +338,6 @@
                 <span class="text-xs text-[#5C635E]" data-i18n="feedback_sub">Switch steep tabs (#1–#6) to log independent ratings, 1–5 scores & flavor notes for each steep</span>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <label for="curSessionPhotoInput" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] hover:border-[#2F5D50] text-[11px] font-medium text-[#1F2421] cursor-pointer transition" title="Attach a photo to this brewing session">
-                  <img id="curSessionPhotoThumb" src="" alt="" class="hidden w-4 h-4 rounded object-cover" />
-                  <span id="curSessionPhotoLbl">📷 Session Photo</span>
-                </label>
-                <input id="curSessionPhotoInput" type="file" accept="image/*" class="hidden" />
                 <button type="button" id="newSessionBtn" class="px-2 py-1 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] hover:border-[#2F5D50] text-[11px] font-medium text-[#5C635E] transition" title="Start a fresh brewing session">New Session</button>
                 <button type="button" id="pitcherCombineBtn" class="px-2.5 py-1 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] text-[11px] font-semibold text-[#5C635E] hover:border-[#2F5D50] transition" data-i18n="btn_pitcher_combine">Combine (Pitcher)</button>
                 <div id="steepFbPicker" class="flex items-center gap-1 flex-wrap"></div>
@@ -352,13 +361,8 @@
               </div>
               <div id="noteCategoryTabs" class="flex flex-wrap gap-1"></div>
               <div id="noteChipsGrid" class="flex flex-wrap gap-1.5 pt-1"></div>
-              <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
-                <div class="sm:col-span-5">
-                  <div id="tasteCueBtns" class="flex flex-wrap gap-1"></div>
-                </div>
-                <div class="sm:col-span-7">
-                  <input id="steepNoteInput" type="text" class="w-full px-3 py-1.5 text-xs rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] focus:outline-none focus:border-[#2F5D50]" placeholder="Extra custom note for this steep..." />
-                </div>
+              <div class="pt-1">
+                <input id="steepNoteInput" type="text" class="w-full px-3 py-1.5 text-xs rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] focus:outline-none focus:border-[#2F5D50]" placeholder="Extra custom note for this steep..." />
               </div>
             </div>
 
@@ -975,10 +979,19 @@
             </div>
           </div>
 
-          <!-- Editable Steeps List -->
+          <!-- Section 1: Physical Brewing Log (Separated from Tasting Feedback) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#115E59]" id="sessModalBrewsHdr">Brewing Log (Time · Temp · Gap per steep)</span>
+              <button type="button" id="sessModalAddBrewBtn" class="px-2 py-0.5 rounded-lg border border-[#CCFBF1] bg-[#F0FDFA] hover:bg-[#CCFBF1] text-[11px] font-semibold text-[#115E59] transition">+ Add Steep</button>
+            </div>
+            <div id="sessModalBrewsList" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Section 2: Tasting Feedback (Pure Sensory & Notes, linked to Steep / Pitcher) -->
           <div class="space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-[#1F2421]" id="sessModalSteepsHdr">Recorded Steeps (edit any score, enjoyment, or note)</span>
+              <span class="text-xs font-bold text-[#1F2421]" id="sessModalSteepsHdr">Tasting Feedback (Scores · Notes · Enjoyment)</span>
               <span id="sessModalSteepCount" class="text-[11px] font-semibold text-[#2F5D50]"></span>
             </div>
             <div id="sessModalSteepsList" class="space-y-2.5"></div>
@@ -1367,7 +1380,7 @@
           sess_reserves: 'Remaining Reserves:',
           btn_poured_early: 'Poured Early (-30%)',
           btn_oversteeped: 'Over-steeped (+50%)',
-          btn_new_session: 'New Session',
+          btn_new_session: 'Done',
           rinse_step_label: 'Steep 0 · Pre-Steep Rinse',
           rinse_skipped_note: 'Skipped → Steep 1 lengthened',
           rinse_delicate_warn: 'Caution: washes early buds',
@@ -1573,7 +1586,7 @@
           sess_reserves: '剩餘茶質：',
           btn_poured_early: '提前出湯 (-30%)',
           btn_oversteeped: '坐杯過久 (+50%)',
-          btn_new_session: '重新泡一壺',
+          btn_new_session: '出湯完成',
           rinse_step_label: '第 0 泡 · 溫潤泡洗茶',
           rinse_skipped_note: '略過洗茶 → 第一泡自動延長',
           rinse_delicate_warn: '提醒：嫩芽茶洗茶易流失毫香',
@@ -2621,6 +2634,8 @@
         timerHandle: null,
         rinseEnabled: true,
         rinseOverride: null, // null = follow tea default, true/false = user toggle
+        tempOverride: null,  // null = use personalized recommendation
+        gramsOverride: null, // null = use personalized recommendation
         sessionActualMultipliers: {}, // { [steepNum1Based]: 1.0 (exact), 0.7 (early), 1.5 (oversteeped) }
         sessionSteepRatings: {}, // { [steepNum1Based]: { tags: [], note: '', affinity: '', actualSec } }
         steepDrafts: {}, // Independent per-steep draft & saved records { 1: {...}, 2: {...}, ... }
@@ -3283,13 +3298,27 @@
           steeps = [300, 420];
         }
 
-        const finalTemp = methodId === 'coldbrew'
+        const recTemp = methodId === 'coldbrew'
           ? 4
           : Math.max(55, Math.min(100, Math.round(baseTemp + learnedTemp + water.tempOff + vesselTempOff)));
+        const finalTemp = (ui.tempOverride !== null && tea.id === state.selectedTeaId && methodId === state.selectedMethod)
+          ? Math.max(1, Math.min(100, Math.round(ui.tempOverride)))
+          : recTemp;
 
         const ratioScale = methodId === 'gongfu' ? 1 : 0.3;
-        const finalRatio = Math.max(0.8, Math.min(10.0, +(baseRatio + learnedRatio * ratioScale + water.ratioOff * ratioScale).toFixed(1)));
-        const leafGrams = +((finalRatio * vessel.volume) / 100).toFixed(1);
+        const recRatio = Math.max(0.8, Math.min(10.0, +(baseRatio + learnedRatio * ratioScale + water.ratioOff * ratioScale).toFixed(1)));
+        const recGrams = +((recRatio * vessel.volume) / 100).toFixed(1);
+        const leafGrams = (ui.gramsOverride !== null && tea.id === state.selectedTeaId && methodId === state.selectedMethod)
+          ? Math.max(0.5, Math.min(50, +Number(ui.gramsOverride).toFixed(1)))
+          : recGrams;
+        const finalRatio = Math.max(0.4, Math.min(15.0, +((leafGrams / Math.max(30, vessel.volume)) * 100).toFixed(1)));
+
+        // Compensate steep time smoothly when user overrides grams or temperature!
+        const ratioComp = Math.max(0.55, Math.min(2.4, Math.pow(recRatio / Math.max(0.4, finalRatio), 0.72)));
+        const tempComp = (methodId === 'coldbrew' || finalTemp === recTemp)
+          ? 1.0
+          : Math.max(0.65, Math.min(1.85, arrheniusRate(1, 32, recTemp) / Math.max(0.05, arrheniusRate(1, 32, finalTemp))));
+        const overrideComp = ratioComp * tempComp;
 
         const rinseActive = ui.rinseOverride !== null ? (ui.rinseOverride && methodId !== 'coldbrew') : (rinse > 0 && methodId !== 'coldbrew');
         const effectiveRinse = rinseActive ? (rinse > 0 ? rinse : 4) : 0;
@@ -3299,7 +3328,7 @@
         const multSL = Math.max(0.65, Math.min(1.55, (1 + learnedSteepLate) * water.steepMult * vesselSteepMult));
         const finalSteeps = steeps.map((sec, idx) => {
           const carry = sessStates[idx] ? sessStates[idx].carryoverMult : 1.0;
-          return Math.max(5, Math.round(sec * (idx === 0 ? multS1 : multSL) * carry));
+          return Math.max(5, Math.round(sec * (idx === 0 ? multS1 : multSL) * carry * overrideComp));
         });
 
         // Build full timer steps array: optional Steep 0 (Rinse) + Steeps 1..N
@@ -3316,8 +3345,11 @@
 
         return {
           temp: finalTemp,
+          recTemp,
           ratio: finalRatio,
           leafGrams,
+          grams: leafGrams,
+          recGrams,
           rinse,
           effectiveRinse,
           rinseActive,
@@ -3661,26 +3693,89 @@
       // Unified Multi-Select Per-Steep Feedback Engine
       // Supports multiple simultaneous tags (e.g. Too Strong + Bitter), per-steep notes,
       // actual-vs-recommended credit assignment, Rank-2 FM affinity, posterior trait update & MAP physics calibration.
-      function applyPerSteepFeedback(tea, steepInput, recSec, actualSec, draft) {
+      function ensureStagedSession(tea, rec) {
+        if (!ui.currentSessionId) ui.currentSessionId = 'sess_' + Date.now();
+        const water = getEffectiveWater();
+        const vessel = getVesselById(state.selectedVesselId);
+        if (!state.stagedSession || state.stagedSession.meta.id !== ui.currentSessionId) {
+          state.stagedSession = {
+            meta: {
+              id: ui.currentSessionId,
+              teaId: tea.id,
+              teaNameEn: tea.nameEn,
+              teaNameZh: tea.nameZh,
+              method: state.selectedMethod,
+              vesselName: vessel.name,
+              vesselVolume: vessel.volume,
+              leafGrams: rec ? rec.grams : 7.5,
+              waterSummary: `${water.city.nameEn} (${water.effTds} ppm)`,
+              dateStr: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
+              startedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+              photo: (state.sessions && state.sessions[ui.currentSessionId] && state.sessions[ui.currentSessionId].photo) || null,
+              note: ''
+            },
+            brews: [],
+            logs: []
+          };
+        }
+        if (!Array.isArray(state.stagedSession.brews)) state.stagedSession.brews = [];
+        if (!Array.isArray(state.stagedSession.logs)) state.stagedSession.logs = [];
+        return state.stagedSession;
+      }
+
+      function recordPhysicalBrew(steepNum, sec, tempOverride = null, idleMinOverride = null) {
+        if (!steepNum || steepNum < 1) return;
+        const tea = getTeaById(state.selectedTeaId);
+        const rec = computePersonalizedRecipe(tea, getVesselById(state.selectedVesselId), state.selectedMethod);
+        const sess = ensureStagedSession(tea, rec);
+        const stepObj = rec.timerSteps.find(st => !st.isRinse && st.steepNum === steepNum);
+        const tempVal = Math.round(tempOverride != null ? tempOverride : (stepObj ? stepObj.temp : rec.temp));
+        const exIdx = sess.brews.findIndex(b => b.steepNum === steepNum);
+        const existing = exIdx >= 0 ? sess.brews[exIdx] : null;
+        const idleVal = idleMinOverride != null
+          ? Math.max(0, Math.round(idleMinOverride))
+          : (existing ? existing.idleMin : (steepNum >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0));
+        const entry = {
+          steepNum,
+          sec: Math.max(1, Math.round(sec)),
+          temp: tempVal,
+          idleMin: idleVal,
+          timestamp: existing ? existing.timestamp : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+        if (exIdx >= 0) sess.brews[exIdx] = entry;
+        else sess.brews.push(entry);
+        sess.brews.sort((a, b) => a.steepNum - b.steepNum);
+        updateEndSessionBtn();
+      }
+
+      function getSessionBrews(sid, fallbackLogs = []) {
+        const stored = state.sessions && state.sessions[sid] && Array.isArray(state.sessions[sid].brews)
+          ? state.sessions[sid].brews
+          : null;
+        if (stored && stored.length > 0) return stored;
+        const map = {};
+        (fallbackLogs || []).forEach(l => {
+          if (l.combinedSteepSecs && l.combinedSteepSecs.length > 0) {
+            l.combinedSteepSecs.forEach(c => {
+              if (!map[c.steep]) map[c.steep] = { steepNum: c.steep, sec: c.sec, temp: l.brewTemp || 90, idleMin: c.steep >= 2 ? (l.idleMin || 0) : 0, timestamp: l.timestamp || '' };
+            });
+          } else {
+            const m = String(l.saveKey || l.steepLabelEn || '1').match(/\d+/);
+            const sn = (l.steepNums && l.steepNums[0]) || (m ? Number(m[0]) : 1);
+            if (!map[sn]) map[sn] = { steepNum: sn, sec: l.actualSec || 40, temp: l.brewTemp || 90, idleMin: l.idleMin || 0, timestamp: l.timestamp || '' };
+          }
+        });
+        return Object.values(map).sort((a, b) => a.steepNum - b.steepNum);
+      }
+
+      function applyPerSteepFeedback(tea, steepInput, recSec, actualSec, draft, combinedSteepSecs = null) {
         const steepList = Array.isArray(steepInput) ? steepInput : [steepInput];
         const steepNum = steepList[0];
-        const tags = draft.tags, tasteCue = draft.tasteCue, affinityChoice = draft.affinity, noteText = draft.freeText, scores = draft.scores, notesMap = normalizeNotesMap(draft.notes);
-        const eta = 0.28;
-        const lambdaMain = 0.01;
-        const lambdaDiag = 0.05;
-        const lambdaFm = 0.08;
-        const tau = 0.6;
+        const tasteCue = draft.tasteCue, affinityChoice = draft.affinity, noteText = draft.freeText, scores = draft.scores, notesMap = normalizeNotesMap(draft.notes);
         const methodId = state.selectedMethod;
         const water = getEffectiveWater();
-        const kappaWater = water.cls === 'very_hard' ? 0.7 : 1.0;
 
-        if (!state.teaResiduals[tea.id]) {
-          state.teaResiduals[tea.id] = { temp: 0, ratio: 0, steep1: 0, steepLate: 0, affinity: 0, count: 0 };
-        }
-        const res = state.teaResiduals[tea.id];
-        res.count += 1;
-
-        // Derive concise extraction tags & brew deltas directly from the 8 1-5 sensory scales (zero double-counting!)
+        // Derive concise extraction tags directly from the 8 1-5 sensory scales (zero double-counting!)
         const scStr = (scores && scores.strength != null) ? scores.strength : 3;
         const scAro = (scores && scores.aroma != null) ? scores.aroma : 3;
         const scBit = (scores && scores.bitterness != null) ? scores.bitterness : 2;
@@ -3696,192 +3791,83 @@
         if (scAro <= 2) activeTags.push('muted_aroma');
         if (activeTags.length === 0) activeTags.push('balanced');
 
+        const curRecForCal = computePersonalizedRecipe(tea, getVesselById(state.selectedVesselId), methodId);
+        const stepObjCal = curRecForCal.timerSteps.find(st => !st.isRinse && st.steepNum === steepNum) || curRecForCal.timerSteps[0];
+
         const actualMult = Math.max(0.4, Math.min(2.2, actualSec / Math.max(5, recSec)));
-        ui.sessionActualMultipliers[steepNum] = +actualMult.toFixed(2);
+        if (combinedSteepSecs && combinedSteepSecs.length > 1) {
+          combinedSteepSecs.forEach(cs => {
+            const stObj = curRecForCal.timerSteps.find(st => !st.isRinse && st.steepNum === cs.steep);
+            const rSec = stObj ? stObj.sec : recSec;
+            ui.sessionActualMultipliers[cs.steep] = +(Math.max(0.4, Math.min(2.2, cs.sec / Math.max(5, rSec)))).toFixed(2);
+            const sd = getSteepDraft(String(cs.steep));
+            sd.actualSec = cs.sec;
+            sd.manualSec = cs.sec;
+          });
+        } else {
+          ui.sessionActualMultipliers[steepNum] = +actualMult.toFixed(2);
+        }
         draft.saved = true;
-        draft.actualSec = actualSec;
+        draft.actualSec = Math.round(actualSec);
+        if (!combinedSteepSecs) draft.manualSec = Math.round(actualSec);
         const saveKey = steepList.join('+');
-        ui.sessionSteepRatings[saveKey] = { key: saveKey, isPitcher: steepList.length > 1, steeps: [...steepList], tags: activeTags, scores: { ...scores }, notes: { ...notesMap }, note: noteText || '', affinity: affinityChoice, actualSec };
+        ui.sessionSteepRatings[saveKey] = {
+          key: saveKey,
+          isPitcher: steepList.length > 1,
+          steeps: [...steepList],
+          combinedSteepSecs: combinedSteepSecs ? combinedSteepSecs.map(c => ({ ...c })) : null,
+          tags: activeTags,
+          scores: { ...scores },
+          notes: { ...notesMap },
+          note: noteText || '',
+          affinity: affinityChoice,
+          actualSec: Math.round(actualSec)
+        };
 
-        // 1. Continuous brew deltas directly from the 1-5 sensory scales (no redundant tags)
-        let dFbSteep = 0, dFbTemp = 0, dFbRatio = 0;
-        if (scStr <= 2) {
-          const mag = 3 - scStr; // 1 or 2
-          dFbSteep += 0.09 * mag;
-          dFbRatio += 0.25 * mag;
-        } else if (scStr >= 4) {
-          const mag = scStr - 3; // 1 or 2
-          dFbSteep -= 0.09 * mag;
-          dFbRatio -= 0.25 * mag;
-        }
-        if (scBit >= 4 || scAst >= 4) {
-          const mag = Math.max(scBit - 3, scAst - 3);
-          dFbTemp  -= 1.6 * mag;
-          dFbSteep -= 0.07 * mag;
-        }
-        if (scAro <= 2) {
-          const mag = 3 - scAro;
-          dFbTemp  += 1.4 * mag;
-          dFbSteep -= 0.03 * mag;
-        }
-        if (scSmo <= 2 && scBit <= 2 && scStr === 3) {
-          dFbRatio += 0.20;
-          dFbSteep += 0.05;
-        }
-        if (scSwt >= 4 && scHui >= 4) {
-          dFbTemp *= 0.7;
-        }
-
-        // Credit assignment relative to actual steeped time
+        // Compute display summary delta (actual model weights are cleanly replayed idempotently via retrainModelFromLogs!)
+        let dFbSteep = 0;
+        if (scStr <= 2) dFbSteep += 0.09 * (3 - scStr);
+        else if (scStr >= 4) dFbSteep -= 0.09 * (scStr - 3);
+        if (scBit >= 4 || scAst >= 4) dFbSteep -= 0.07 * Math.max(scBit - 3, scAst - 3);
+        if (scAro <= 2) dFbSteep -= 0.03 * (3 - scAro);
+        if (scSmo <= 2 && scBit <= 2 && scStr === 3) dFbSteep += 0.05;
         const hasStrongOrBitter = activeTags.includes('too_strong') || activeTags.includes('bitter');
         const hasWeak = activeTags.includes('too_weak');
         let netSteepDelta = (actualMult - 1.0) + dFbSteep;
-        if (actualMult > 1.15 && hasStrongOrBitter) {
-          // Accidental over-steeping caused the strength/bitterness -> cancel false blame on baseline recipe
-          netSteepDelta = Math.min(0, dFbSteep * 0.25);
-          dFbTemp *= 0.3;
-          dFbRatio *= 0.3;
-        } else if (actualMult < 0.85 && hasWeak) {
-          // Poured early caused weakness -> cancel false upward push
-          netSteepDelta = Math.max(0, dFbSteep * 0.25);
-          dFbRatio *= 0.3;
-        }
+        if (actualMult > 1.15 && hasStrongOrBitter) netSteepDelta = Math.min(0, dFbSteep * 0.25);
+        else if (actualMult < 0.85 && hasWeak) netSteepDelta = Math.max(0, dFbSteep * 0.25);
         netSteepDelta = Math.max(-0.35, Math.min(0.35, netSteepDelta));
 
-        // 2. Posterior MAP update for uncertain unknown teas
-        let posteriorNote = '';
-        if (tea.isCustom && (tea.oxUnc > 0.06 || tea.roastUnc > 0.06)) {
-          const oxVar = (tea.oxUnc || 0.25) ** 2;
-          const rVar = (tea.roastUnc || 0.22) ** 2;
-          const gainOx = oxVar / (oxVar + 0.04);
-          const gainR = rVar / (rVar + 0.04);
-          let oxShift = 0, roastShift = 0;
-          if (activeTags.includes('bitter') && tasteCue === 'grassy') oxShift = -0.18 * gainOx;
-          else if (activeTags.includes('bitter') && tasteCue === 'toasty') roastShift = 0.14 * gainR;
-          else if (activeTags.includes('bitter')) oxShift = -0.10 * gainOx;
-          else if (tasteCue === 'toasty') roastShift = 0.18 * gainR;
-          else if (tasteCue === 'fruity_honey') {
-            oxShift = 0.12 * gainOx;
-            tea.vec.leafHopper = Math.min(1, +(tea.vec.leafHopper + 0.18).toFixed(2));
-          } else if (tasteCue === 'grassy') oxShift = -0.14 * gainOx;
+        const timeSummaryStr = (combinedSteepSecs && combinedSteepSecs.length > 1)
+          ? combinedSteepSecs.map(c => `#${c.steep} ${c.sec}s`).join(' + ')
+          : `${Math.round(actualSec)}s`;
 
-          if (Math.abs(oxShift) > 0.01 || Math.abs(roastShift) > 0.01) {
-            const newOx = Math.max(0.02, Math.min(0.98, +((tea.posteriorVec ? tea.posteriorVec.oxidation : tea.vec.oxidation) + oxShift).toFixed(2)));
-            const newRst = Math.max(0.0, Math.min(0.98, +((tea.posteriorVec ? tea.posteriorVec.roast : tea.vec.roast) + roastShift).toFixed(2)));
-            syncCustomPosterior(tea.id, { oxidation: newOx, roast: newRst });
-            tea.oxUnc = Math.max(0.05, +((tea.oxUnc || 0.25) * 0.80).toFixed(2));
-            tea.roastUnc = Math.max(0.05, +((tea.roastUnc || 0.22) * 0.80).toFixed(2));
-            posteriorNote = state.lang === 'zh'
-              ? `事後更新：發酵度 ${Math.round(tea.vec.oxidation * 100)}% (σ=${tea.oxUnc})`
-              : `Posterior: Ox ${Math.round(tea.vec.oxidation * 100)}% (σ=${tea.oxUnc})`;
-          }
+        // Temporarily stage brewing params in stagedSession.brews & tasting feedback in stagedSession.logs
+        ensureStagedSession(tea, curRecForCal);
+        if (combinedSteepSecs && combinedSteepSecs.length > 1) {
+          combinedSteepSecs.forEach(cs => {
+            const stObj = curRecForCal.timerSteps.find(st => !st.isRinse && st.steepNum === cs.steep);
+            const dIndiv = ui.steepDrafts[String(cs.steep)];
+            recordPhysicalBrew(cs.steep, cs.sec, stObj ? stObj.temp : curRecForCal.temp, dIndiv && dIndiv.manualIdleMin != null ? dIndiv.manualIdleMin : null);
+          });
+        } else {
+          recordPhysicalBrew(steepNum, actualSec, stepObjCal ? stepObjCal.temp : curRecForCal.temp, draft.manualIdleMin != null ? draft.manualIdleMin : null);
         }
+        const exIdx = state.stagedSession.logs.findIndex(x => x.saveKey === saveKey);
+        const existing = exIdx >= 0 ? state.stagedSession.logs[exIdx] : null;
+        const summary = state.lang === 'zh'
+          ? `${steepList.length > 1 ? `公道杯 #${steepList.join('+#')}` : `第 ${steepNum} 泡`}（${timeSummaryStr}）${existing ? '已更新' : '已儲存'} → 模型同步`
+          : `${steepList.length > 1 ? `Pitcher #${steepList.join('+#')}` : `Steep #${steepNum}`} (${timeSummaryStr}) ${existing ? 'updated' : 'saved'} → model synced`;
 
-        // Execution-Quality-Weighted Credit Assignment for Steep Enjoyment:
-        // Separates "bad brew execution" from "disliking the tea itself"!
-        const hasExtIssue = !activeTags.includes('balanced') || (scores && (scores.bitterness >= 4 || scores.astringency >= 4));
-        const timingErr = Math.abs(actualMult - 1.0) > 0.20;
-        // Enjoyment modulates how strongly we correct brewing parameters:
-        // Disliking a flawed steep pushes harder (1.25x); loving/liking a brisk steep softens correction (0.65x)
-        const brewReinforce = (affinityChoice === 'dislike' && hasExtIssue)
-          ? 1.25
-          : ((affinityChoice === 'love' || affinityChoice === 'like') && hasExtIssue ? 0.65 : 1.0);
-
-        // 3. Masked brewing parameter updates (Steep 1 vs Steeps 2+, Temp, Ratio)
-        function updateMasked(wObj, param, delta, clampVal) {
-          if (Math.abs(delta) < 0.005) return;
-          const xM = maskVec(tea.vec, getParamMask(param, methodId));
-          const normSq = ALL_DIMS.reduce((acc, d) => acc + xM[d] * xM[d], 0) + tau;
-          for (const d of ALL_DIMS) {
-            const share = (xM[d] / normSq) * eta * kappaWater * brewReinforce;
-            wObj[d] = Math.max(-clampVal, Math.min(clampVal, +((1 - lambdaMain) * wObj[d] + delta * share).toFixed(3)));
-          }
-        }
-
-        updateMasked(steepNum === 1 ? state.wSteep1 : state.wSteepLate, steepNum === 1 ? 'steep1' : 'steepLate', netSteepDelta, 0.40);
-        updateMasked(state.wTemp, 'temp', dFbTemp, 6.0);
-        updateMasked(state.wRatio, 'ratio', dFbRatio, 1.8);
-
-        const shrink = res.count / (res.count + 2);
-        if (steepNum === 1) res.steep1 = Math.max(-0.35, Math.min(0.35, +(res.steep1 + netSteepDelta * 0.25 * shrink).toFixed(3)));
-        else res.steepLate = Math.max(-0.30, Math.min(0.30, +(res.steepLate + netSteepDelta * 0.25 * shrink).toFixed(3)));
-        res.temp = Math.max(-5, Math.min(5, +(res.temp + dFbTemp * 0.22 * shrink).toFixed(2)));
-        res.ratio = Math.max(-1.5, Math.min(1.5, +(res.ratio + dFbRatio * 0.22 * shrink).toFixed(2)));
-
-        // 4. Update Empirical-Bayes MAP physics priors for each selected tag
-        // Closed-loop 3-pool physics residual calibration from 1-5 scores at actual (T, R, actualSec)
-        const curRecForCal = computePersonalizedRecipe(tea, getVesselById(state.selectedVesselId), methodId);
-        const stepObjCal = curRecForCal.timerSteps.find(st => !st.isRinse && st.steepNum === steepNum) || curRecForCal.timerSteps[0];
-        updatePsychophysics(tea, scores, stepObjCal ? stepObjCal.temp : curRecForCal.temp, curRecForCal.ratio, actualSec, methodId, steepList, curRecForCal.rinseActive, draft.drinkTemp || 50);
-        // Intensity-weighted Bayesian posterior update on unknown teas from tri-state flavor chips
-        const notePostStr = updateUnknownTeaFromNotes(tea, notesMap);
-        if (notePostStr) posteriorNote = [posteriorNote, notePostStr].filter(Boolean).join(' · ');
-
-        // 5. Decoupled Rank-2 FM Inherent Preference Update
-        const targetMap = { love: 1.4, like: 0.55, neutral: 0.0, dislike: -1.3 };
-        const yTarget = targetMap[affinityChoice];
-        const pred = computeAffinity(tea).raw;
-        const errAff = Math.max(-2.0, Math.min(2.0, yTarget - pred));
-        const x = tea.vec;
-        const normSqAll = ALL_DIMS.reduce((acc, d) => acc + (x[d] || 0) ** 2, 0) + tau;
-        const sumF = [0, 0];
-        for (const d of ALL_DIMS) {
-          const xi = x[d] || 0;
-          sumF[0] += state.fmFactors[d][0] * xi;
-          sumF[1] += state.fmFactors[d][1] * xi;
-        }
-        for (const d of ALL_DIMS) {
-          const xi = x[d] || 0;
-          state.vAffinity[d] = Math.max(-2.2, Math.min(2.2, +((1 - lambdaMain) * state.vAffinity[d] + 0.30 * errAff * (xi / normSqAll)).toFixed(4)));
-          state.dAffinity[d] = Math.max(-1.5, Math.min(1.5, +((1 - lambdaDiag) * state.dAffinity[d] + 0.14 * errAff * ((xi * xi) / normSqAll)).toFixed(4)));
-          for (let f = 0; f < 2; f++) {
-            const pOld = state.fmFactors[d][f];
-            const grad = xi * (sumF[f] - pOld * xi);
-            state.fmFactors[d][f] = Math.max(-1.2, Math.min(1.2, +((1 - lambdaFm) * pOld + 0.20 * errAff * (grad / normSqAll)).toFixed(4)));
-          }
-        }
-        res.affinity = Math.max(-1.5, Math.min(1.5, +(res.affinity + 0.25 * errAff * shrink).toFixed(3)));
-
-        const pctDiff = Math.round((actualMult - 1) * 100);
-        const diffTag = pctDiff === 0 ? `${actualSec}s` : `${actualSec}s (${pctDiff > 0 ? '+' : ''}${pctDiff}%)`;
-        const chipPostNote = applyFlavorNotesPosterior(tea, notesMap);
-        const summary = [
-          state.lang === 'zh'
-            ? `第 ${steepNum} 泡（${diffTag}）→ 修正 ${netSteepDelta >= 0 ? '+' : ''}${Math.round(netSteepDelta * 100)}%`
-            : `Steep #${steepNum} (${diffTag}) → shift ${netSteepDelta >= 0 ? '+' : ''}${Math.round(netSteepDelta * 100)}%`,
-          posteriorNote,
-          chipPostNote
-        ].filter(Boolean).join(' · ');
-
-        // Temporarily stage this steep in state.stagedSession until user clicks "End Session & Review"
-        if (!ui.currentSessionId) ui.currentSessionId = 'sess_' + Date.now();
-        if (!state.stagedSession || state.stagedSession.meta.id !== ui.currentSessionId) {
-          state.stagedSession = {
-            meta: {
-              id: ui.currentSessionId,
-              teaId: tea.id,
-              teaNameEn: tea.nameEn,
-              teaNameZh: tea.nameZh,
-              method: methodId,
-              vesselName: getVesselById(state.selectedVesselId).name,
-              vesselVolume: getVesselById(state.selectedVesselId).volume,
-              leafGrams: curRecForCal.grams,
-              waterSummary: `${water.city.nameEn} (${water.effTds} ppm)`,
-              dateStr: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
-              startedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              photo: (state.sessions && state.sessions[ui.currentSessionId] && state.sessions[ui.currentSessionId].photo) || null,
-              note: ''
-            },
-            logs: []
-          };
-        }
         const stagedEntry = {
-          id: 'log_' + Date.now() + '_' + saveKey,
+          id: existing ? existing.id : ('log_' + Date.now() + '_' + saveKey),
           saveKey,
           sessionId: ui.currentSessionId,
+          steepNums: [...steepList],
+          combinedSteepSecs: combinedSteepSecs ? combinedSteepSecs.map(c => ({ steep: c.steep, sec: Math.round(c.sec) })) : null,
           steepLabelEn: steepList.length > 1 ? `Pitcher #${steepList.join('+#')}` : `Steep #${steepNum}`,
           steepLabelZh: steepList.length > 1 ? `公道杯 #${steepList.join('+#')}` : `第 ${steepNum} 泡`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          timestamp: existing ? existing.timestamp : new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           teaId: tea.id,
           teaNameEn: steepList.length > 1 ? `${tea.nameEn} · Pitcher #${steepList.join('+#')}` : `${tea.nameEn} · Steep #${steepNum}`,
           teaNameZh: steepList.length > 1 ? `${tea.nameZh} · 公道杯 #${steepList.join('+#')}` : `${tea.nameZh} · 第 ${steepNum} 泡`,
@@ -3889,8 +3875,9 @@
           vesselName: getVesselById(state.selectedVesselId).name,
           waterSummary: `${water.city.nameEn} (${water.effTds} ppm)`,
           actualSec: Math.round(actualSec),
+          recSec: Math.round(recSec),
           brewTemp: Math.round(stepObjCal ? stepObjCal.temp : curRecForCal.temp),
-          idleMin: (draft.manualIdleMin != null) ? draft.manualIdleMin : (steepNum >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0),
+          idleMin: (draft.manualIdleMin != null) ? draft.manualIdleMin : (existing ? existing.idleMin : (steepNum >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0)),
           drinkTemp: draft.drinkTemp || 50,
           extractions: activeTags,
           extraction: activeTags[0],
@@ -3900,12 +3887,13 @@
           notesMap: { ...notesMap },
           note: noteText || '',
           posteriorNote: summary,
-          optical: ui.opticalCurrent ? { ...ui.opticalCurrent } : null
+          optical: ui.opticalCurrent ? { ...ui.opticalCurrent } : (existing ? existing.optical : null)
         };
-        const exIdx = state.stagedSession.logs.findIndex(x => x.saveKey === saveKey);
         if (exIdx >= 0) state.stagedSession.logs[exIdx] = stagedEntry;
         else state.stagedSession.logs.push(stagedEntry);
 
+        // Idempotent full replay across committed + staged logs so re-saving the same steep NEVER double-counts updates!
+        retrainModelFromLogs();
         saveState();
         updateEndSessionBtn();
         return summary;
@@ -3964,24 +3952,57 @@
       // =========================================================================
       // 10. AUDIO & UI HELPERS
       // =========================================================================
-      function playChime() {
-        if (state.muted) return;
+      function unlockAudio() {
         try {
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           if (audioCtx.state === 'suspended') audioCtx.resume();
-          const now = audioCtx.currentTime;
-          [528, 1056, 1584].forEach((f, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(f, now);
-            gain.gain.setValueAtTime(idx === 0 ? 0.14 : 0.04, now);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now);
-            osc.stop(now + 1.85);
-          });
+          // Play a 1-sample silent buffer inside user gesture to permanently unlock iOS Safari & Android Chrome Web Audio
+          const buf = audioCtx.createBuffer(1, 1, 22050);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          if (src.start) src.start(0);
+        } catch (e) {}
+      }
+      ['touchstart', 'pointerdown', 'click'].forEach(evt => {
+        document.addEventListener(evt, function firstUnlock() {
+          unlockAudio();
+          document.removeEventListener(evt, firstUnlock);
+        }, { passive: true });
+      });
+
+      function playChime(singlePulse = false) {
+        if (state.muted) return;
+        try {
+          if (navigator.vibrate && !singlePulse) navigator.vibrate([250, 120, 250, 120, 320]);
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const triggerBells = () => {
+            const base = audioCtx.currentTime + 0.02;
+            const pulses = singlePulse ? [0] : [0, 0.42, 0.84];
+            pulses.forEach((offset, pIdx) => {
+              const t0 = base + offset;
+              const notes = pIdx === 2 ? [587.33, 880.0, 1174.66] : [587.33, 1174.66, 1760.0];
+              notes.forEach((f, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = idx === 0 ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(f, t0);
+                const peak = idx === 0 ? 0.42 : (idx === 1 ? 0.18 : 0.08);
+                gain.gain.setValueAtTime(0.0001, t0);
+                gain.gain.linearRampToValueAtTime(peak, t0 + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (singlePulse ? 0.8 : 1.35));
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(t0);
+                osc.stop(t0 + (singlePulse ? 0.85 : 1.4));
+              });
+            });
+          };
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().then(triggerBells).catch(() => {});
+          } else {
+            triggerBells();
+          }
         } catch (e) {}
       }
 
@@ -4026,9 +4047,25 @@
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       }
 
+      let wakeLockSentinel = null;
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          }
+        } catch (e) {}
+      }
+      function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel) { wakeLockSentinel.release(); wakeLockSentinel = null; }
+        } catch (e) {}
+      }
+
       function stopTimer() {
         if (ui.timerHandle) { clearInterval(ui.timerHandle); ui.timerHandle = null; }
         ui.timerRunning = false;
+        releaseWakeLock();
       }
 
       function loadSteepIntoTimer(idx) {
@@ -4048,28 +4085,52 @@
 
       function toggleTimer() {
         if (ui.timerRunning) { stopTimer(); renderTimerDisplay(); return; }
+        unlockAudio();
+        requestWakeLock();
         if (ui.remainingSec <= 0) ui.remainingSec = ui.totalSec;
+        const startRem = ui.remainingSec;
+        const startElapsed = ui.elapsedSec || 0;
+        const startWallMs = Date.now();
         ui.timerRunning = true;
         renderTimerDisplay();
-        ui.timerHandle = setInterval(() => {
-          ui.remainingSec -= 1;
-          ui.elapsedSec += 1;
+        const tickTimer = () => {
+          const wallPassed = Math.floor((Date.now() - startWallMs) / 1000);
+          const nextRem = Math.max(0, startRem - wallPassed);
+          if (nextRem === ui.remainingSec && nextRem > 0) return;
+          ui.remainingSec = nextRem;
+          ui.elapsedSec = startElapsed + (startRem - nextRem);
           if (ui.remainingSec <= 0) {
             ui.remainingSec = 0;
             stopTimer();
             const teaNow = getTeaById(state.selectedTeaId);
             const recNow = computePersonalizedRecipe(teaNow, getVesselById(state.selectedVesselId), state.selectedMethod);
             const curNow = recNow.timerSteps[ui.steepIndex];
-            if (curNow && !curNow.isRinse && ui.totalSec !== ui.recommendedSec) {
-              ui.sessionActualMultipliers[curNow.steepNum] = +(Math.max(0.4, Math.min(2.2, ui.totalSec / Math.max(5, ui.recommendedSec)))).toFixed(2);
-              renderBrewTab();
+            if (curNow && !curNow.isRinse) {
+              const d = getSteepDraft(String(curNow.steepNum));
+              if (!d.manualSec) d.manualSec = ui.totalSec;
+              recordPhysicalBrew(curNow.steepNum, ui.totalSec, curNow.temp);
+              if (ui.totalSec !== ui.recommendedSec) {
+                ui.sessionActualMultipliers[curNow.steepNum] = +(Math.max(0.4, Math.min(2.2, ui.totalSec / Math.max(5, ui.recommendedSec)))).toFixed(2);
+                renderBrewTab();
+              }
             }
             ui.lastSteepEndMs = Date.now(); ui.extraIdleSec = 0; playChime();
             showToast(t('done'), 'amber');
           }
           renderTimerDisplay();
-        }, 1000);
+        };
+        ui.tickTimerFn = tickTimer;
+        ui.timerHandle = setInterval(tickTimer, 250);
       }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (ui.timerRunning) {
+            requestWakeLock();
+            if (ui.tickTimerFn) ui.tickTimerFn();
+          }
+          renderBrewTab();
+        }
+      });
 
       // =========================================================================
       // 11. RENDER FUNCTIONS
@@ -4254,6 +4315,13 @@
 
         // Key Parameters
         document.getElementById('recTempVal').textContent = `${recipe.temp}°C`;
+        const tInp = document.getElementById('brewTempInput');
+        if (tInp && document.activeElement !== tInp) tInp.value = recipe.temp;
+        const rTBtn = document.getElementById('resetTempOverrideBtn');
+        if (rTBtn) {
+          rTBtn.classList.toggle('hidden', ui.tempOverride === null);
+          rTBtn.textContent = state.lang === 'zh' ? `還原 ${recipe.recTemp}°C` : `Reset (${recipe.recTemp}°)`;
+        }
         const tParts = [];
         if (recipe.breakdown.learnedTemp !== 0) tParts.push(`${state.lang === 'zh' ? '味覺' : 'Palate'} ${recipe.breakdown.learnedTemp > 0 ? '+' : ''}${recipe.breakdown.learnedTemp}°`);
         if (recipe.breakdown.vesselTemp !== 0) tParts.push(`${state.lang === 'zh' ? '茶具' : 'Vessel'} ${recipe.breakdown.vesselTemp > 0 ? '+' : ''}${recipe.breakdown.vesselTemp}°`);
@@ -4261,6 +4329,13 @@
         document.getElementById('recTempNote').textContent = tParts.length ? tParts.join(' · ') : (state.lang === 'zh' ? '傳統基準' : 'Traditional baseline');
 
         document.getElementById('recLeafVal').textContent = `${recipe.leafGrams} g`;
+        const gInp = document.getElementById('brewGramsInput');
+        if (gInp && document.activeElement !== gInp) gInp.value = recipe.leafGrams;
+        const rGBtn = document.getElementById('resetGramsOverrideBtn');
+        if (rGBtn) {
+          rGBtn.classList.toggle('hidden', ui.gramsOverride === null);
+          rGBtn.textContent = state.lang === 'zh' ? `還原 ${recipe.recGrams}g` : `Reset (${recipe.recGrams}g)`;
+        }
         document.getElementById('recLeafNote').textContent = `${recipe.ratio} g / 100ml × ${activeVessel.volume}ml`;
 
         const rToggleBtn = document.getElementById('toggleRinseBtn');
@@ -4296,7 +4371,10 @@
         document.getElementById('steepPills').innerHTML = steps.map((st, i) => {
           const cls = i === ui.steepIndex ? 'active-steep' : (i < ui.steepIndex ? 'done-steep' : 'bg-stone-800 text-stone-300 border-stone-700');
           const lbl = st.isRinse ? (state.lang === 'zh' ? '洗茶' : 'Rinse') : `#${st.steepNum}`;
-          return `<button type="button" data-steep-idx="${i}" class="steep-pill px-2 py-1 rounded-lg border text-[11px] font-medium transition">${lbl} ${formatSec(st.sec)}</button>`;
+          const dPrev = !st.isRinse ? ui.steepDrafts[String(st.steepNum)] : null;
+          const lockedSec = (!st.isRinse && dPrev && (dPrev.actualSec || dPrev.manualSec)) ? (dPrev.actualSec || dPrev.manualSec) : null;
+          const dispSec = (lockedSec && (i < ui.steepIndex || dPrev.saved)) ? lockedSec : st.sec;
+          return `<button type="button" data-steep-idx="${i}" class="steep-pill ${cls} px-2 py-1 rounded-lg border text-[11px] font-medium transition">${lbl} ${formatSec(dispSec)}</button>`;
         }).join('');
 
         document.getElementById('timerHint').textContent = dict.methods[state.selectedMethod].desc;
@@ -4384,9 +4462,7 @@
           ? (state.lang === 'zh' ? `已選 ${totalSelectedNotes} 個風味標籤` : `${totalSelectedNotes} note(s) selected`)
           : '';
 
-        document.getElementById('tasteCueBtns').innerHTML = Object.entries(dict.tasteCues).map(([k, lbl]) => `
-          <button type="button" data-fb-cue="${k}" class="px-2 py-1 rounded-lg border text-[11px] transition ${draft.tasteCue === k ? 'bg-[#B4652E] text-white border-[#B4652E]' : 'border-[#E5DEC9] bg-[#FAF8F4] text-[#5C635E] hover:border-[#B4652E]'}">${lbl}</button>
-        `).join('');
+
 
         const noteEl = document.getElementById('steepNoteInput');
         if (noteEl) {
@@ -5106,24 +5182,33 @@
                     <button type="button" data-del-session="${sid}" class="px-2 py-1 rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50 text-[11px] font-medium transition">${state.lang === 'zh' ? '刪除' : 'Delete'}</button>
                   </div>
                 </div>
+                ${(() => {
+                  const sessBrews = getSessionBrews(sid, steepsChrono);
+                  if (!sessBrews.length) return '';
+                  return `
+                    <div class="rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-2 space-y-1">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-[#115E59]">${state.lang === 'zh' ? '沖泡紀錄 (Brews)' : 'Brewing Log'}</div>
+                      <div class="flex flex-wrap gap-1.5">
+                        ${sessBrews.map(b => `<span class="px-2 py-0.5 rounded-lg bg-white border border-[#CCFBF1] text-[11px] font-mono text-[#1F2421]"><strong class="text-[#115E59]">#${b.steepNum}</strong> ${b.sec}s · ${b.temp}°C${b.idleMin ? ` · ${state.lang === 'zh' ? '間隔' : 'Gap'} ${b.idleMin}m` : ''}</span>`).join('')}
+                      </div>
+                    </div>
+                  `;
+                })()}
                 <div class="space-y-1.5 pl-1 border-l-2 border-[#E5DEC9] ml-1">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-[#5C635E] pl-1">${state.lang === 'zh' ? '品飲回饋 (Feedback)' : 'Tasting Feedback'}</div>
                   ${steepsChrono.map(log => `
                     <div class="p-2.5 rounded-xl bg-white border border-[#EFE9DC] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="font-bold text-[#2F5D50]">${state.lang === 'zh' ? (log.steepLabelZh || log.teaNameZh) : (log.steepLabelEn || log.teaNameEn)}</span>
-                          ${log.actualSec ? `<span class="px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#E5DEC9] text-[10px] font-mono text-[#1F2421]">${log.actualSec}s</span>` : ''}
-                          ${log.brewTemp ? `<span class="px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#E5DEC9] text-[10px] font-mono text-[#1F2421]">${log.brewTemp}°C</span>` : ''}
-                          ${(log.idleMin != null) ? `<span class="px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#E5DEC9] text-[10px] font-mono text-[#5C635E]">${state.lang === 'zh' ? '間隔' : 'Gap'} ${log.idleMin}m</span>` : ''}
-                          ${log.drinkTemp ? `<span class="text-[10px] text-[#5C635E]">· ${state.lang === 'zh' ? '品飲' : 'Tasted'} ${log.drinkTemp}°C</span>` : ''}
+                          ${log.drinkTemp ? `<span class="px-1.5 py-0.5 rounded bg-[#FAF8F4] border border-[#E5DEC9] text-[10px] text-[#5C635E]">${state.lang === 'zh' ? '品飲' : 'Cup'} ${log.drinkTemp}°C</span>` : ''}
                           <span class="text-[10px] text-[#828A84]">· ${log.timestamp}</span>
                         </div>
-                        ${log.scores ? `<div class="text-[11px] text-[#5C635E] mt-0.5">${log.scores.strength != null ? `${state.lang === 'zh' ? '濃淡' : 'Str'} ${log.scores.strength}/5 · ` : ''}${log.scores.aroma != null ? `${state.lang === 'zh' ? '香' : 'Aroma'} ${log.scores.aroma}/5 · ` : ''}${state.lang === 'zh' ? '甜' : 'Sweet'} ${log.scores.sweetness}/5 · ${state.lang === 'zh' ? '苦' : 'Bitter'} ${log.scores.bitterness}/5 · ${state.lang === 'zh' ? '澀' : 'Astring'} ${log.scores.astringency}/5 · ${state.lang === 'zh' ? '鮮' : 'Umami'} ${log.scores.umami}/5 · ${state.lang === 'zh' ? '滑' : 'Smooth'} ${log.scores.smoothness}/5 · ${state.lang === 'zh' ? '回甘' : 'Huigan'} ${log.scores.huigan}/5</div>` : ''}${(log.notesMap && Object.keys(log.notesMap).length) ? `<div class="text-[11px] text-[#B4652E] mt-0.5">${Object.entries(log.notesMap).filter(([,v]) => v > 0).map(([id, lvl]) => formatNoteBadge(id, lvl)).join(' · ')}</div>` : ''}${log.note ? `<div class="text-[11px] text-[#1F2421] italic mt-0.5">“${log.note}”</div>` : ''}${log.optical ? `<div class="text-[11px] text-[#0F766E] font-mono mt-0.5">📷 A_R/A_G=${log.optical.rg.toFixed(2)} · A_B/A_G=${log.optical.bg.toFixed(2)} · A_G=${log.optical.aG.toFixed(2)}${log.optical.depRatio ? ` (${log.optical.depRatio.toFixed(2)}× #1)` : ''}</div>` : ''}${log.posteriorNote ? `<div class="text-[11px] text-amber-700 font-medium mt-0.5">${log.posteriorNote}</div>` : ''}
+                        ${log.scores ? `<div class="text-[11px] text-[#5C635E] mt-0.5">${log.scores.strength != null ? `${state.lang === 'zh' ? '厚薄' : 'Thick'} ${log.scores.strength}/5 · ` : ''}${log.scores.aroma != null ? `${state.lang === 'zh' ? '香' : 'Aroma'} ${log.scores.aroma}/5 · ` : ''}${state.lang === 'zh' ? '甜' : 'Sweet'} ${log.scores.sweetness}/5 · ${state.lang === 'zh' ? '苦' : 'Bitter'} ${log.scores.bitterness}/5 · ${state.lang === 'zh' ? '澀' : 'Astring'} ${log.scores.astringency}/5 · ${state.lang === 'zh' ? '鮮' : 'Umami'} ${log.scores.umami}/5 · ${state.lang === 'zh' ? '滑' : 'Silky'} ${log.scores.smoothness}/5 · ${state.lang === 'zh' ? '回甘' : 'Huigan'} ${log.scores.huigan}/5</div>` : ''}${(log.notesMap && Object.keys(log.notesMap).length) ? `<div class="text-[11px] text-[#B4652E] mt-0.5">${Object.entries(log.notesMap).filter(([,v]) => v > 0).map(([id, lvl]) => formatNoteBadge(id, lvl)).join(' · ')}</div>` : ''}${log.note ? `<div class="text-[11px] text-[#1F2421] italic mt-0.5">“${log.note}”</div>` : ''}${log.optical ? `<div class="text-[11px] text-[#0F766E] font-mono mt-0.5">📷 A_R/A_G=${log.optical.rg.toFixed(2)} · A_B/A_G=${log.optical.bg.toFixed(2)} · A_G=${log.optical.aG.toFixed(2)}${log.optical.depRatio ? ` (${log.optical.depRatio.toFixed(2)}× #1)` : ''}</div>` : ''}
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        ${(log.extractions || [log.extraction]).map(tg => `<span class="px-2 py-0.5 rounded-full bg-[#E6F0EC] text-[#2F5D50] font-medium">${dict.extractions[tg] || tg}</span>`).join('')}
                         <span class="px-2 py-0.5 rounded-full bg-[#F9EDE3] text-[#B4652E] font-medium">${dict.affinities[log.affinity]}</span>
-                        <button type="button" data-del-log="${log.id}" class="ml-1 px-1.5 py-0.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold transition" title="Delete steep">×</button>
+                        <button type="button" data-del-log="${log.id}" class="ml-1 px-1.5 py-0.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold transition" title="Delete feedback">×</button>
                       </div>
                     </div>
                   `).join('')}
@@ -5234,6 +5319,7 @@
         document.getElementById('muteToggleBtn').addEventListener('click', () => {
           state.muted = !state.muted; saveState(); renderI18nStatic();
           if (window.lucide) window.lucide.createIcons();
+          if (!state.muted) { unlockAudio(); playChime(true); }
         });
 
         document.getElementById('waterBadgeBtn').addEventListener('click', () => switchTab('water'));
@@ -5342,6 +5428,7 @@
             const newSec = Math.max(3, Math.round(cur.sec * 0.7));
             ui.sessionActualMultipliers[cur.steepNum] = 0.7;
             getSteepDraft(String(cur.steepNum)).manualSec = newSec;
+            recordPhysicalBrew(cur.steepNum, newSec, cur.temp);
             ui.perSteepTarget = cur.steepNum;
             ui.lastSteepEndMs = Date.now();
             showToast(state.lang === 'zh' ? `已將第 ${cur.steepNum} 泡改為提前出湯 (${newSec}s)，後續泡數已調整。` : `Set Steep #${cur.steepNum} to poured early (${newSec}s) — later steeps adjusted.`);
@@ -5357,6 +5444,7 @@
             const newSec = Math.max(5, Math.round(cur.sec * 1.5));
             ui.sessionActualMultipliers[cur.steepNum] = 1.5;
             getSteepDraft(String(cur.steepNum)).manualSec = newSec;
+            recordPhysicalBrew(cur.steepNum, newSec, cur.temp);
             ui.perSteepTarget = cur.steepNum;
             ui.lastSteepEndMs = Date.now();
             showToast(state.lang === 'zh' ? `已將第 ${cur.steepNum} 泡改為坐杯過久 (${newSec}s)，後續泡數已自動延長！` : `Set Steep #${cur.steepNum} to over-steeped (${newSec}s) — later steeps stretched!`, 'amber');
@@ -5365,10 +5453,29 @@
           }
         });
         document.getElementById('sessResetBtn').addEventListener('click', () => {
-          ui.sessionActualMultipliers = {}; ui.sessionSteepRatings = {}; ui.steepDrafts = {}; ui.perSteepTarget = 1;
-          loadSteepIntoTimer(0);
-          renderBrewTab();
-          showToast(state.lang === 'zh' ? '已重置本輪沖泡狀態' : 'Session reserves reset to 100%');
+          const tea = getTeaById(state.selectedTeaId);
+          const rec = computePersonalizedRecipe(tea, getVesselById(state.selectedVesselId), state.selectedMethod);
+          const cur = rec.timerSteps[ui.steepIndex];
+          stopTimer();
+          if (cur && !cur.isRinse) {
+            const actualSec = (ui.elapsedSec >= 3 && ui.remainingSec > 0) ? ui.elapsedSec : ui.totalSec;
+            const mult = Math.max(0.4, Math.min(2.2, +(actualSec / Math.max(3, cur.sec)).toFixed(2)));
+            ui.sessionActualMultipliers[cur.steepNum] = mult;
+            getSteepDraft(String(cur.steepNum)).manualSec = actualSec;
+            recordPhysicalBrew(cur.steepNum, actualSec, cur.temp);
+            ui.perSteepTarget = cur.steepNum;
+            ui.lastSteepEndMs = Date.now();
+            ui.extraIdleSec = 0;
+            loadSteepIntoTimer(Math.min(rec.timerSteps.length - 1, ui.steepIndex + 1));
+            renderBrewTab();
+            showToast(state.lang === 'zh' ? `第 ${cur.steepNum} 泡出湯完成 (${actualSec}s) — 間隔計時已啟動` : `Steep #${cur.steepNum} done (${actualSec}s) — idle gap timer started`);
+          } else {
+            ui.lastSteepEndMs = Date.now();
+            ui.extraIdleSec = 0;
+            loadSteepIntoTimer(Math.min(rec.timerSteps.length - 1, ui.steepIndex + 1));
+            renderBrewTab();
+            showToast(state.lang === 'zh' ? '溫潤洗茶完成，準備第 1 泡' : 'Rinse done — ready for Steep #1');
+          }
         });
         document.getElementById('simSteepSlider').addEventListener('input', e => {
           simState.steepNum = Number(e.target.value);
@@ -5446,32 +5553,42 @@
           const rec = computePersonalizedRecipe(tea, getVesselById(state.selectedVesselId), state.selectedMethod);
           const targetSteep = ui.perSteepTarget || 1;
           const curStep = rec.timerSteps[ui.steepIndex];
-          stopTimer();
+          const isSavingCurrentlyTimedSteep = !!(curStep && !curStep.isRinse && curStep.steepNum === targetSteep && !ui.combineMode);
+          // Only stop the timer if it is actively timing THIS exact steep (never disturb a later steep's active timer!)
+          if (isSavingCurrentlyTimedSteep && ui.timerRunning) {
+            stopTimer();
+            ui.lastSteepEndMs = Date.now();
+            ui.extraIdleSec = 0;
+          }
           const targetStepObj = rec.timerSteps.find(st => !st.isRinse && st.steepNum === targetSteep) || rec.timerSteps[0];
-          const recSec = (curStep && !curStep.isRinse && curStep.steepNum === targetSteep) ? ui.recommendedSec : targetStepObj.sec;
+          const recSec = isSavingCurrentlyTimedSteep ? ui.recommendedSec : targetStepObj.sec;
           const draft = getSteepDraft(getActiveFeedbackKey());
-          const timerSec = (curStep && !curStep.isRinse && curStep.steepNum === targetSteep)
+          const timerSec = isSavingCurrentlyTimedSteep
             ? ((ui.elapsedSec >= 3 && ui.remainingSec > 0) ? ui.elapsedSec : ui.totalSec)
             : targetStepObj.sec;
           const inpSec = Number(document.getElementById('steepActualSecInput').value);
-          let actualSec = (!ui.combineMode && inpSec >= 1) ? inpSec : (draft.manualSec || timerSec);
+          let actualSec = (!ui.combineMode && inpSec >= 1) ? inpSec : (draft.manualSec || draft.actualSec || timerSec);
+          let combinedSteepSecs = null;
           if (ui.combineMode && ui.combinedSteeps.length > 1) {
-            const combVals = ui.combinedSteeps.map(n => {
+            const sortedCombined = [...ui.combinedSteeps].sort((a, b) => a - b);
+            combinedSteepSecs = sortedCombined.map(n => {
               const stObj = rec.timerSteps.find(st => !st.isRinse && st.steepNum === n);
               const d = ui.steepDrafts[String(n)];
-              return (d && (d.manualSec || d.actualSec)) || (stObj ? stObj.sec : 35);
+              const sec = (d && (d.manualSec || d.actualSec)) || (stObj ? stObj.sec : 35);
+              return { steep: n, sec: Math.round(sec) };
             });
-            actualSec = Math.round(combVals.reduce((a, b) => a + b, 0) / combVals.length);
+            actualSec = Math.round(combinedSteepSecs.reduce((a, b) => a + b.sec, 0) / combinedSteepSecs.length);
           }
           draft.freeText = document.getElementById('steepNoteInput').value.trim();
-          const steepArg = (ui.combineMode && ui.combinedSteeps.length > 1) ? [...ui.combinedSteeps] : targetSteep;
-          const msg = applyPerSteepFeedback(tea, steepArg, recSec, actualSec, draft);
-          ui.lastSteepEndMs = Date.now();
-          ui.extraIdleSec = 0;
+          const steepArg = (ui.combineMode && ui.combinedSteeps.length > 1) ? [...ui.combinedSteeps].sort((a, b) => a - b) : targetSteep;
+          const msg = applyPerSteepFeedback(tea, steepArg, recSec, actualSec, draft, combinedSteepSecs);
+          // NEVER reset the background idle timer when saving/re-saving notes (only start it if no pour end was ever recorded)
+          if (!ui.lastSteepEndMs) ui.lastSteepEndMs = Date.now();
           showToast(msg);
           const lastSteep = Array.isArray(steepArg) ? Math.max(...steepArg) : targetSteep;
           const nextStepIdx = rec.timerSteps.findIndex(st => !st.isRinse && st.steepNum === lastSteep + 1);
-          if (nextStepIdx >= 0 && !ui.combineMode) {
+          // Only advance timer to next steep if timer is NOT already running or already past this steep
+          if (nextStepIdx >= 0 && !ui.combineMode && !ui.timerRunning && ui.steepIndex < nextStepIdx) {
             ui.perSteepTarget = lastSteep + 1;
             loadSteepIntoTimer(nextStepIdx);
           }
@@ -6119,6 +6236,13 @@
         reader.onload = ev => {
           const img = new Image();
           img.onload = () => {
+            const canvas = document.getElementById('opticalPhotoCanvas');
+            if (canvas && img.width > 0 && img.height > 0) {
+              const targetW = 360;
+              const targetH = Math.max(180, Math.min(420, Math.round(targetW * (img.height / img.width))));
+              canvas.width = targetW;
+              canvas.height = targetH;
+            }
             ui.opticalImg = img;
             ui.opticalRimPt = null;
             ui.opticalTeaPt = null;
@@ -6128,6 +6252,14 @@
             syncOpticalModeBtns();
             drawOpticalCanvas();
             computeOpticalDiagnostics();
+            showToast(state.lang === 'zh'
+              ? '照片已載入！步驟 1：請點擊照片上的白瓷杯緣'
+              : 'Photo loaded! Step 1: Tap the dry white porcelain rim on the photo');
+          };
+          img.onerror = () => {
+            showToast(state.lang === 'zh'
+              ? '無法解碼此圖片格式（若為 iPhone HEIC 檔，請改用 JPG/PNG 或截圖）'
+              : 'Could not decode image (for iPhone HEIC files, please use JPG/PNG or a screenshot)', 'amber');
           };
           img.src = ev.target.result;
         };
@@ -6164,6 +6296,7 @@
           ui.opticalRimRgb = sampleCanvasPatch(tctx, x, y, 4);
           ui.opticalMode = 'tea';
           syncOpticalModeBtns();
+          showToast(state.lang === 'zh' ? '步驟 2：現在請點擊茶湯中心' : 'Step 2: Now tap the center of the tea liquor');
         } else {
           ui.opticalTeaPt = { x, y };
           ui.opticalTeaRgb = sampleCanvasPatch(tctx, x, y, 7);
@@ -6304,7 +6437,10 @@
           ct.roastUnc = 0.22;
         });
 
-        const chronological = [...(state.brewLogs || [])].reverse();
+        const committedChrono = [...(state.brewLogs || [])].reverse();
+        const stagedChrono = (state.stagedSession && Array.isArray(state.stagedSession.logs)) ? state.stagedSession.logs : [];
+        const seenIds = new Set(committedChrono.map(l => l.id));
+        const chronological = [...committedChrono, ...stagedChrono.filter(l => !seenIds.has(l.id))];
         const eta = 0.28, lambdaMain = 0.01, lambdaDiag = 0.05, lambdaFm = 0.08, tau = 0.6;
         chronological.forEach(log => {
           const tea = getTeaById(log.teaId);
@@ -6371,10 +6507,17 @@
           }
           res.affinity = Math.max(-1.5, Math.min(1.5, +(res.affinity + 0.28 * errAff * shrink).toFixed(3)));
 
-          // Replay Psychophysics (including Aroma!)
+          // Replay Psychophysics (including Aroma!) — pull physical brew sec/temp from separated session.brews
           const vessel = getVesselById(state.selectedVesselId);
           const rec = computePersonalizedRecipe(tea, vessel, methodId);
-          updatePsychophysics(tea, sc, log.brewTemp || rec.temp, rec.ratio, log.actualSec || 40, methodId, isS1 ? 1 : 2, rec.rinse > 0, log.drinkTemp || 50);
+          const sessBrews = (state.stagedSession && state.stagedSession.meta && state.stagedSession.meta.id === log.sessionId)
+            ? (state.stagedSession.brews || [])
+            : ((state.sessions && state.sessions[log.sessionId] && state.sessions[log.sessionId].brews) || []);
+          const linkedSteeps = Array.isArray(log.steepNums) && log.steepNums.length ? log.steepNums : [isS1 ? 1 : 2];
+          const matchedBrews = sessBrews.filter(b => linkedSteeps.includes(b.steepNum));
+          const effSec = matchedBrews.length ? Math.round(matchedBrews.reduce((s, b) => s + b.sec, 0) / matchedBrews.length) : (log.actualSec || 40);
+          const effTemp = matchedBrews.length ? Math.round(matchedBrews.reduce((s, b) => s + b.temp, 0) / matchedBrews.length) : (log.brewTemp || rec.temp);
+          updatePsychophysics(tea, sc, effTemp, rec.ratio, effSec, methodId, linkedSteeps.length > 1 ? linkedSteeps : linkedSteeps[0], rec.rinse > 0, log.drinkTemp || 50);
 
           // Replay Flavor-Chip Bayesian posterior on custom teas
           if (tea.isCustom && log.notesMap) applyFlavorNotesPosterior(tea, log.notesMap);
@@ -6405,8 +6548,9 @@
         ui.steepDrafts = {};
         ui.perSteepTarget = 1;
         ui.opticalSessionAG = {};
-        const thumb = document.getElementById('curSessionPhotoThumb');
-        if (thumb) { thumb.src = ''; thumb.classList.add('hidden'); }
+        ui.tempOverride = null;
+        ui.gramsOverride = null;
+
         updateEndSessionBtn();
       }
 
@@ -6421,7 +6565,9 @@
           : (isZh ? '編輯已存茶席紀錄' : 'Edit Saved Session');
         document.getElementById('sessModalSub').textContent = `${isZh ? m.teaNameZh : m.teaNameEn} · ${m.vesselName} · ${m.waterSummary}`;
         document.getElementById('sessModalNoteLbl').textContent = isZh ? '本次茶席總結筆記（選填）' : 'Overall Session Note (optional)';
-        document.getElementById('sessModalSteepsHdr').textContent = isZh ? '各泡紀錄（可直接修改 1–5 分、喜好或備註）' : 'Recorded Steeps (edit any 1–5 score, enjoyment, or note)';
+        document.getElementById('sessModalBrewsHdr').textContent = isZh ? '沖泡紀錄（每泡實際秒數・水溫・間隔）' : 'Brewing Log (Time · Temp · Gap per steep)';
+        document.getElementById('sessModalAddBrewBtn').textContent = isZh ? '+ 新增一泡' : '+ Add Steep';
+        document.getElementById('sessModalSteepsHdr').textContent = isZh ? '品飲回饋（品飲溫度・1–5 分・風味標籤・備註）' : 'Tasting Feedback (Cup Temp · Scores · Notes)';
         document.getElementById('sessModalPhotoUploadLbl').textContent = m.photo ? (isZh ? '更換茶席照' : 'Change Photo') : (isZh ? '新增茶席照' : 'Add Session Photo');
         document.getElementById('commitSessModalBtn').textContent = isCommit
           ? (isZh ? '確認存入茶席日誌' : 'Save Session to Journal')
@@ -6470,9 +6616,38 @@
         ];
         const allNoteOpts = FLAVOR_NOTE_GROUPS.flatMap(g => g.notes.map(n => `<option value="${n.id}">${isZh ? n.zh : n.en}</option>`)).join('');
 
+        const brewsListEl = document.getElementById('sessModalBrewsList');
+        if (!Array.isArray(data.brews)) data.brews = [];
+        if (brewsListEl) {
+          if (data.brews.length === 0) {
+            brewsListEl.innerHTML = `<div class="text-[11px] text-center text-[#5C635E] py-3 bg-[#FAF8F4] rounded-xl border border-dashed border-[#E5DEC9]">${isZh ? '尚無沖泡秒數紀錄。' : 'No physical brews recorded yet.'}</div>`;
+          } else {
+            brewsListEl.innerHTML = data.brews.map((b, bIdx) => `
+              <div class="grid grid-cols-12 items-center gap-1.5 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1.5 text-[11px]">
+                <span class="col-span-2 font-mono font-bold text-[#115E59]">#${b.steepNum}</span>
+                <label class="col-span-3 flex items-center justify-between gap-1">
+                  <span class="text-[#115E59]">${isZh ? '秒' : 's'}</span>
+                  <input type="number" min="1" max="36000" data-sm-brew-idx="${bIdx}" data-sm-brew-field="sec" value="${b.sec || 35}" class="w-14 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
+                </label>
+                <label class="col-span-3 flex items-center justify-between gap-1">
+                  <span class="text-[#115E59]">°C</span>
+                  <input type="number" min="1" max="100" data-sm-brew-idx="${bIdx}" data-sm-brew-field="temp" value="${b.temp || 90}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
+                </label>
+                <label class="col-span-3 flex items-center justify-between gap-1">
+                  <span class="text-[#115E59]">${isZh ? '隔m' : 'Gap'}</span>
+                  <input type="number" min="0" max="240" data-sm-brew-idx="${bIdx}" data-sm-brew-field="idleMin" value="${b.idleMin || 0}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
+                </label>
+                <div class="col-span-1 text-right">
+                  <button type="button" data-sm-brew-del="${bIdx}" class="px-1.5 py-0.5 rounded border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold" title="Remove brew">×</button>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+
         const listEl = document.getElementById('sessModalSteepsList');
         if (data.logs.length === 0) {
-          listEl.innerHTML = `<div class="text-xs text-center text-[#5C635E] py-6 bg-[#FAF8F4] rounded-xl border border-dashed border-[#E5DEC9]">${isZh ? '目前沒有單泡紀錄。' : 'No steeps in this session.'}</div>`;
+          listEl.innerHTML = `<div class="text-xs text-center text-[#5C635E] py-6 bg-[#FAF8F4] rounded-xl border border-dashed border-[#E5DEC9]">${isZh ? '目前沒有品飲回饋紀錄。' : 'No tasting feedback in this session.'}</div>`;
           return;
         }
         listEl.innerHTML = data.logs.map((log, idx) => {
@@ -6508,24 +6683,10 @@
                   <button type="button" data-sm-del="${idx}" class="px-1.5 py-0.5 rounded-md border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold" title="Remove steep">×</button>
                 </div>
               </div>
-              <!-- Per-steep Brewing Parameters: Time, Temp, Idle Pause, Tasted Temp -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px]">
-                <label class="flex items-center justify-between gap-1 bg-[#F0FDFA] border border-[#CCFBF1] rounded-lg px-2 py-1">
-                  <span class="text-[#115E59]">${isZh ? '秒數' : 'Time(s)'}</span>
-                  <input type="number" min="1" max="36000" data-sm-idx="${idx}" data-sm-field="actualSec" value="${log.actualSec || 40}" class="w-14 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
-                </label>
-                <label class="flex items-center justify-between gap-1 bg-[#F0FDFA] border border-[#CCFBF1] rounded-lg px-2 py-1">
-                  <span class="text-[#115E59]">${isZh ? '水溫' : 'Temp°C'}</span>
-                  <input type="number" min="1" max="100" data-sm-idx="${idx}" data-sm-field="brewTemp" value="${log.brewTemp || 90}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
-                </label>
-                <label class="flex items-center justify-between gap-1 bg-[#F0FDFA] border border-[#CCFBF1] rounded-lg px-2 py-1">
-                  <span class="text-[#115E59]">${isZh ? '間隔分' : 'Gap(m)'}</span>
-                  <input type="number" min="0" max="240" data-sm-idx="${idx}" data-sm-field="idleMin" value="${log.idleMin || 0}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
-                </label>
-                <label class="flex items-center justify-between gap-1 bg-[#F0FDFA] border border-[#CCFBF1] rounded-lg px-2 py-1">
-                  <span class="text-[#115E59]">${isZh ? '品溫' : 'Cup'}</span>
-                  <select data-sm-idx="${idx}" data-sm-field="drinkTemp" class="bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-[10px] font-semibold text-[#1F2421]">${dtOpts}</select>
-                </label>
+              <!-- Tasting Cup Temp (Brewing params live cleanly in the Brewing Log above) -->
+              <div class="flex items-center justify-between gap-2 text-[11px] bg-[#FAF8F4] border border-[#EFE9DC] rounded-lg px-2.5 py-1">
+                <span class="text-[#5C635E]">${isZh ? '品飲溫度' : 'Cup Tasted Temp'}</span>
+                <select data-sm-idx="${idx}" data-sm-field="drinkTemp" class="bg-white border border-[#E5DEC9] rounded px-1.5 py-0.5 text-[11px] font-semibold text-[#1F2421]">${dtOpts}</select>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">${scoreSelects}</div>
               <!-- Tasting Notes chips + quick add dropdown -->
@@ -6545,11 +6706,12 @@
       function openSessionEditor(mode, sessionId) {
         ui.sessModalMode = mode;
         if (mode === 'commit') {
-          if (!state.stagedSession || !state.stagedSession.logs || state.stagedSession.logs.length === 0) {
+          if (!state.stagedSession || ((!state.stagedSession.logs || state.stagedSession.logs.length === 0) && (!state.stagedSession.brews || state.stagedSession.brews.length === 0))) {
             showToast(state.lang === 'zh' ? '請先「儲存」至少 1 泡再結束茶席！' : 'Save at least 1 steep first before ending the session!');
             return;
           }
           ui.sessModalData = JSON.parse(JSON.stringify(state.stagedSession));
+          if (!Array.isArray(ui.sessModalData.brews)) ui.sessModalData.brews = [];
         } else {
           const matching = state.brewLogs
             .filter(l => (l.sessionId || `legacy_${l.teaId}_${l.method}_${l.vesselName}`) === sessionId)
@@ -6571,7 +6733,8 @@
                 photo: null,
                 note: ''
               };
-          ui.sessModalData = { meta, logs: JSON.parse(JSON.stringify(matching)) };
+          const brews = JSON.parse(JSON.stringify(getSessionBrews(sessionId, matching)));
+          ui.sessModalData = { meta, brews, logs: JSON.parse(JSON.stringify(matching)) };
         }
         renderSessionEditorModal();
         document.getElementById('sessionEditorModal').classList.remove('hidden');
@@ -6657,6 +6820,13 @@
           log.scores[scKey] = Number(e.target.value);
           log.extractions = deriveTagsFromScores(log.scores);
           log.extraction = log.extractions[0];
+        } else if (e.target.getAttribute('data-sm-comb-idx') !== null) {
+          const cIdx = Number(e.target.getAttribute('data-sm-comb-idx'));
+          const val = Math.max(1, Number(e.target.value) || 35);
+          if (log.combinedSteepSecs && log.combinedSteepSecs[cIdx]) {
+            log.combinedSteepSecs[cIdx].sec = val;
+            log.actualSec = Math.round(log.combinedSteepSecs.reduce((a, b) => a + b.sec, 0) / log.combinedSteepSecs.length);
+          }
         } else if (fldKey) {
           log[fldKey] = Number(e.target.value);
         } else if (e.target.getAttribute('data-sm-aff')) {
@@ -6710,9 +6880,36 @@
         showToast(state.lang === 'zh' ? '已清除暫存茶席' : 'Discarded staged session');
       });
 
+      document.getElementById('sessModalAddBrewBtn').addEventListener('click', () => {
+        if (!ui.sessModalData) return;
+        if (!Array.isArray(ui.sessModalData.brews)) ui.sessModalData.brews = [];
+        const nextNum = ui.sessModalData.brews.length ? Math.max(...ui.sessModalData.brews.map(b => b.steepNum)) + 1 : 1;
+        const lastTemp = ui.sessModalData.brews.length ? ui.sessModalData.brews[ui.sessModalData.brews.length - 1].temp : 90;
+        ui.sessModalData.brews.push({ steepNum: nextNum, sec: 40, temp: lastTemp, idleMin: nextNum > 1 ? 2 : 0, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        renderSessionEditorModal();
+      });
+
+      document.getElementById('sessModalBrewsList').addEventListener('change', e => {
+        if (!ui.sessModalData || !ui.sessModalData.brews) return;
+        const bIdx = Number(e.target.getAttribute('data-sm-brew-idx'));
+        const fld = e.target.getAttribute('data-sm-brew-field');
+        if (!Number.isNaN(bIdx) && fld && ui.sessModalData.brews[bIdx]) {
+          ui.sessModalData.brews[bIdx][fld] = Math.max(fld === 'idleMin' ? 0 : 1, Number(e.target.value) || 0);
+        }
+      });
+
+      document.getElementById('sessModalBrewsList').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-sm-brew-del]');
+        if (!delBtn || !ui.sessModalData || !ui.sessModalData.brews) return;
+        const bIdx = Number(delBtn.getAttribute('data-sm-brew-del'));
+        ui.sessModalData.brews.splice(bIdx, 1);
+        renderSessionEditorModal();
+      });
+
       document.getElementById('commitSessModalBtn').addEventListener('click', () => {
         if (!ui.sessModalData) return;
         const { meta, logs } = ui.sessModalData;
+        const brews = (ui.sessModalData.brews || []).slice().sort((a, b) => a.steepNum - b.steepNum);
         if (!state.sessions) state.sessions = {};
 
         if (ui.sessModalMode === 'commit') {
@@ -6723,7 +6920,7 @@
             renderAll();
             return;
           }
-          state.sessions[meta.id] = { ...meta };
+          state.sessions[meta.id] = { ...meta, brews };
           // Unshift in order so newest steep appears first in state.brewLogs while preserving session clustering
           logs.forEach(l => {
             l.sessionId = meta.id;
@@ -6742,7 +6939,7 @@
           if (logs.length === 0) {
             delete state.sessions[sid];
           } else {
-            state.sessions[sid] = { ...meta };
+            state.sessions[sid] = { ...meta, brews };
             logs.forEach(l => {
               l.sessionId = sid;
               state.brewLogs.unshift(l);
@@ -7096,40 +7293,6 @@
         showToast(state.lang === 'zh' ? '已開啟新茶席紀錄' : 'Started a new brewing session');
       });
 
-      document.getElementById('curSessionPhotoInput').addEventListener('change', e => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        compressLeafImageFile(file, dataUrl => {
-          if (!ui.currentSessionId) ui.currentSessionId = 'sess_' + Date.now();
-          if (!state.sessions) state.sessions = {};
-          const tea = getTeaById(state.selectedTeaId);
-          const water = getEffectiveWater();
-          if (!state.sessions[ui.currentSessionId]) {
-            state.sessions[ui.currentSessionId] = {
-              id: ui.currentSessionId,
-              teaId: tea.id,
-              teaNameEn: tea.nameEn,
-              teaNameZh: tea.nameZh,
-              method: state.selectedMethod,
-              vesselName: getVesselById(state.selectedVesselId).name,
-              waterSummary: `${water.city.nameEn} (${water.effTds} ppm)`,
-              dateStr: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
-              startedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              photo: dataUrl
-            };
-          } else {
-            state.sessions[ui.currentSessionId].photo = dataUrl;
-          }
-          if (state.stagedSession && state.stagedSession.meta) state.stagedSession.meta.photo = dataUrl;
-          saveState();
-          const thumb = document.getElementById('curSessionPhotoThumb');
-          thumb.src = dataUrl;
-          thumb.classList.remove('hidden');
-          document.getElementById('curSessionPhotoInput').value = '';
-          renderPalateTab();
-          showToast(state.lang === 'zh' ? '已為本次茶席附加照片' : 'Attached photo to current session');
-        });
-      });
 
       // Session Card Photo Upload, Zoom, Delete Session, and Clear All Logs
       document.getElementById('sessionCardPhotoInput').addEventListener('change', e => {
@@ -7218,6 +7381,34 @@
           showToast(state.lang === 'zh' ? '已刪除整場茶席並重新校正模型' : 'Deleted session & retrained model');
           return;
         }
+      });
+
+      // Direct Editable Water Temp (°C) & Leaf Grams (g) Override Listeners on Brew Card
+      document.getElementById('brewTempInput').addEventListener('change', e => {
+        const val = Number(e.target.value);
+        if (val >= 1 && val <= 100) {
+          ui.tempOverride = Math.round(val);
+          loadSteepIntoTimer(ui.steepIndex);
+          renderBrewTab();
+        }
+      });
+      document.getElementById('brewGramsInput').addEventListener('change', e => {
+        const val = Number(e.target.value);
+        if (val >= 0.5 && val <= 50) {
+          ui.gramsOverride = +val.toFixed(1);
+          loadSteepIntoTimer(ui.steepIndex);
+          renderBrewTab();
+        }
+      });
+      document.getElementById('resetTempOverrideBtn').addEventListener('click', () => {
+        ui.tempOverride = null;
+        loadSteepIntoTimer(ui.steepIndex);
+        renderBrewTab();
+      });
+      document.getElementById('resetGramsOverrideBtn').addEventListener('click', () => {
+        ui.gramsOverride = null;
+        loadSteepIntoTimer(ui.steepIndex);
+        renderBrewTab();
       });
 
       bindEvents();
