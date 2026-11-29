@@ -424,9 +424,11 @@
                       </div>
                     </div>
                     <div id="opticalDiagList" class="space-y-1.5 text-[11px] text-[#5C635E]"></div>
-                    <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                      <button type="button" id="applyOpticalPosteriorBtn" class="hidden px-2.5 py-1 rounded-lg bg-[#B4652E] hover:bg-[#9A5323] text-white text-[11px] font-semibold transition">Update Unknown Tea Posterior</button>
-                      <span id="opticalLimitNote" class="text-[10px] text-[#828A84]">Note: Caffeine, L-theanine & EGCG are UV-invisible; color tracks pigments, thermal yellowing & depletion.</span>
+                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      <button type="button" id="applyOpticalPosteriorBtn" class="hidden px-2.5 py-1 rounded-lg bg-[#B4652E] hover:bg-[#9A5323] text-white text-[11px] font-semibold transition">Update Ox & Roast Posterior</button>
+                      <button type="button" id="applyOpticalDepletionBtn" class="hidden px-2.5 py-1 rounded-lg bg-[#0F766E] hover:bg-[#115E59] text-white text-[11px] font-semibold transition">Calibrate Next Steep from Depletion</button>
+                      <button type="button" id="applyOpticalCoolBtn" class="hidden px-2.5 py-1 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11px] font-semibold transition">Apply −3°C Temp Adjustment</button>
+                      <span id="opticalLimitNote" class="text-[10px] text-[#828A84] block w-full mt-0.5">Note: Caffeine, L-theanine & EGCG are UV-invisible; color tracks pigments, thermal yellowing & depletion.</span>
                     </div>
                   </div>
                 </div>
@@ -816,7 +818,7 @@
                 <span class="text-xs font-semibold text-[#1F2421]" data-i18n="phys_cal_title">Personal Psychophysics (Chemistry → Flavor) · Fixed HPLC Physics</span>
                 <span class="text-[10px] text-[#2F5D50] font-mono">Spiro 1992 · Jaganyi 2000</span>
               </div>
-              <div id="physCalReadout" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+              <div id="physCalReadout" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]"></div>
             </div>
           </div>
 
@@ -2549,6 +2551,7 @@
           fmFactors: initFmFactors(),
           // Personal Psychophysics (Chemistry -> Perceived Flavor): gain alpha (init 1.0) & offset beta (init 0.0)
           psychophysics: {
+            aroma:      { alpha: 1.0, beta: 0.0 },
             sweetness:  { alpha: 1.0, beta: 0.0 },
             umami:      { alpha: 1.0, beta: 0.0 },
             body:       { alpha: 1.0, beta: 0.0 },
@@ -2573,6 +2576,7 @@
         }
         if (!merged.fmFactors) merged.fmFactors = initFmFactors();
         merged.psychophysics = Object.assign({
+          aroma:      { alpha: 1.0, beta: 0.0 },
           sweetness:  { alpha: 1.0, beta: 0.0 },
           umami:      { alpha: 1.0, beta: 0.0 },
           body:       { alpha: 1.0, beta: 0.0 },
@@ -3081,7 +3085,7 @@
         const dtf = drinkTempFactors(drinkTempC);
         const applyPsy = (val, p) => Math.round(Math.max(5, Math.min(98, (p ? p.alpha : 1) * val + (p ? p.beta : 0))));
         return [
-          Math.round(Math.max(8, Math.min(98, aroma * dtf.aromaF))),
+          applyPsy(aroma      * dtf.aromaF,  psy.aroma),
           applyPsy(sweetness  * dtf.sweetF,  psy.sweetness),
           applyPsy(umami      * dtf.umamiF,  psy.umami),
           applyPsy(body,                     psy.body),
@@ -3335,12 +3339,14 @@
         // pred = [aroma, sweetness, umami, body, bitterness, depth] (already includes current psychophysics!)
         const to100 = r => 10 + 20 * (Math.max(1, Math.min(5, r)) - 1);
         const obsMap = {
+          aroma:      to100(scores.aroma != null ? scores.aroma : 3),
           sweetness:  0.5 * (to100(scores.sweetness) + to100(scores.huigan)),
           umami:      to100(scores.umami),
           body:       to100(scores.smoothness),
           bitterness: Math.max(to100(scores.bitterness), to100(scores.astringency))
         };
         const predMap = {
+          aroma:      pred[0],
           sweetness:  pred[1],
           umami:      pred[2],
           body:       pred[3],
@@ -3352,7 +3358,8 @@
         const etaAlpha = 0.14;
         const etaBeta = 0.14;
 
-        for (const axis of ['sweetness', 'umami', 'body', 'bitterness']) {
+        for (const axis of ['aroma', 'sweetness', 'umami', 'body', 'bitterness']) {
+          if (!psy[axis]) psy[axis] = { alpha: 1.0, beta: 0.0 };
           const p = psy[axis];
           const err = obsMap[axis] - predMap[axis]; // in [-90, +90]
           // Estimate underlying chemistry stimulus level before psychophysics
@@ -3558,6 +3565,99 @@
         return posteriorNote;
       }
 
+      // Chemical Trait-Evidence Map for the 42 Tri-State Flavor-Note Chips (Subtle=0.5x, Strong=1.0x)
+      const NOTE_TRAIT_EVIDENCE = {
+        // Floral
+        orchid:       { bruising: 0.14, elevation: 0.12 },
+        osmanthus:    { bruising: 0.10, oxidation: 0.08 },
+        jasmine:      { smokeScent: 0.16 },
+        gardenia:     { bruising: 0.12, elevation: 0.08 },
+        rose:         { oxidation: 0.10, bruising: 0.08 },
+        magnolia:     { bruising: 0.10, elevation: 0.10 },
+        // Fruity
+        peach:        { oxidation: 0.10, bruising: 0.08 },
+        apricot:      { oxidation: 0.10, naturalAging: 0.08 },
+        lychee:       { oxidation: 0.14, leafHopper: 0.10 },
+        muscatel:     { oxidation: 0.14, leafHopper: 0.18 },
+        longan:       { oxidation: 0.14, roast: 0.10 },
+        dried_plum:   { naturalAging: 0.14, oxidation: 0.10 },
+        citrus:       { oxidation: 0.08, elevation: 0.08 },
+        // Sweet
+        honey:        { leafHopper: 0.22, oxidation: 0.10 },
+        caramel:      { roast: 0.16, oxidation: 0.06 },
+        brown_sugar:  { roast: 0.12, oxidation: 0.12 },
+        malt:         { oxidation: 0.18, bigLeaf: 0.10 },
+        sweet_corn:   { yellowing: 0.18 },
+        cream:        { bruising: 0.10, elevation: 0.08 },
+        // Vegetal / Green
+        seaweed:      { oxidation: -0.18, steamed: 0.22, shadeGrown: 0.16 },
+        fresh_grass:  { oxidation: -0.16 },
+        steamed_veg:  { oxidation: -0.16, steamed: 0.18 },
+        bamboo:       { oxidation: -0.12, elevation: 0.08 },
+        spinach:      { oxidation: -0.14, steamed: 0.14, shadeGrown: 0.12 },
+        edamame:      { oxidation: -0.12, steamed: 0.12 },
+        // Roasted / Nutty
+        charcoal:     { roast: 0.24 },
+        roasted_nut:  { roast: 0.18 },
+        cocoa:        { roast: 0.14, oxidation: 0.12 },
+        toasted_rice: { roast: 0.16 },
+        chestnut:     { oxidation: -0.10, roast: 0.08 },
+        bread:        { roast: 0.14 },
+        // Woody / Aged / Earthy
+        camphor:      { naturalAging: 0.22, bigLeaf: 0.10 },
+        cedar:        { naturalAging: 0.16, roast: 0.08 },
+        damp_earth:   { microbialFerment: 0.24, naturalAging: 0.12 },
+        jujube:       { microbialFerment: 0.18, naturalAging: 0.14 },
+        medicinal:    { naturalAging: 0.20, microbialFerment: 0.10 },
+        hay:          { sunDried: 0.16, yellowing: 0.08 },
+        // Spice / Mineral / Smoke
+        pine_smoke:   { smokeScent: 0.28 },
+        wet_stone:    { mineralTerroir: 0.22 },
+        mineral:      { mineralTerroir: 0.20, elevation: 0.08 },
+        cinnamon:     { roast: 0.14, mineralTerroir: 0.14 },
+        mint:         { oxidation: 0.10, bigLeaf: 0.08 }
+      };
+
+      function applyFlavorNotesPosterior(tea, notesMap) {
+        if (!tea || !tea.isCustom || tea.vecMode === 'prior' || !notesMap) return '';
+        const entries = Object.entries(notesMap).filter(([, lvl]) => lvl > 0);
+        if (entries.length === 0) return '';
+        const oxVar = (tea.oxUnc || 0.25) ** 2;
+        const rVar = (tea.roastUnc || 0.22) ** 2;
+        const gainOx = oxVar / (oxVar + 0.045);
+        const gainR = rVar / (rVar + 0.045);
+
+        const deltas = {};
+        entries.forEach(([nid, lvl]) => {
+          const ev = NOTE_TRAIT_EVIDENCE[nid];
+          if (!ev) return;
+          const w = lvl === 2 ? 1.0 : 0.5; // Strong=1.0, Subtle=0.5
+          for (const [trait, shift] of Object.entries(ev)) {
+            const g = trait === 'oxidation' ? gainOx : (trait === 'roast' ? gainR : 0.65);
+            deltas[trait] = (deltas[trait] || 0) + shift * w * g;
+          }
+        });
+        const patch = {};
+        const basePost = tea.posteriorVec || tea.vec;
+        let touched = 0;
+        for (const [trait, dVal] of Object.entries(deltas)) {
+          if (Math.abs(dVal) < 0.015) continue;
+          const clampedDelta = Math.max(-0.22, Math.min(0.22, dVal));
+          patch[trait] = +Math.max(0.0, Math.min(1.0, (basePost[trait] || 0) + clampedDelta)).toFixed(2);
+          touched++;
+        }
+        if (touched === 0) return '';
+        syncCustomPosterior(tea.id, patch);
+        const target = state.customTeas.find(x => x.id === tea.id);
+        if (target) {
+          target.oxUnc = Math.max(0.05, +((target.oxUnc || 0.25) * 0.88).toFixed(2));
+          target.roastUnc = Math.max(0.05, +((target.roastUnc || 0.22) * 0.88).toFixed(2));
+        }
+        return state.lang === 'zh'
+          ? `風味標籤貝氏更新 (${touched} 維)`
+          : `Flavor-chip posterior (${touched} trait${touched > 1 ? 's' : ''})`;
+      }
+
       // Unified Multi-Select Per-Steep Feedback Engine
       // Supports multiple simultaneous tags (e.g. Too Strong + Bitter), per-steep notes,
       // actual-vs-recommended credit assignment, Rank-2 FM affinity, posterior trait update & MAP physics calibration.
@@ -3744,11 +3844,13 @@
 
         const pctDiff = Math.round((actualMult - 1) * 100);
         const diffTag = pctDiff === 0 ? `${actualSec}s` : `${actualSec}s (${pctDiff > 0 ? '+' : ''}${pctDiff}%)`;
+        const chipPostNote = applyFlavorNotesPosterior(tea, notesMap);
         const summary = [
           state.lang === 'zh'
             ? `第 ${steepNum} 泡（${diffTag}）→ 修正 ${netSteepDelta >= 0 ? '+' : ''}${Math.round(netSteepDelta * 100)}%`
             : `Steep #${steepNum} (${diffTag}) → shift ${netSteepDelta >= 0 ? '+' : ''}${Math.round(netSteepDelta * 100)}%`,
-          posteriorNote
+          posteriorNote,
+          chipPostNote
         ].filter(Boolean).join(' · ');
 
         // Temporarily stage this steep in state.stagedSession until user clicks "End Session & Review"
@@ -4920,6 +5022,7 @@
         const pBox = document.getElementById('physCalReadout');
         if (pBox) {
           const cards = [
+            { k: 'aroma',      en: 'Aroma Gain',      zh: '香氣敏感度', color: '#0284C7' },
             { k: 'bitterness', en: 'Bitterness Gain', zh: '苦澀敏感度', color: '#E11D48' },
             { k: 'sweetness',  en: 'Sweetness Gain',  zh: '甘甜敏感度', color: '#D97706' },
             { k: 'umami',      en: 'Umami Gain',      zh: '鮮爽敏感度', color: '#0D9488' },
@@ -5680,9 +5783,10 @@
           if (!btn) return;
           const lid = btn.getAttribute('data-del-log');
           state.brewLogs = state.brewLogs.filter(x => x.id !== lid);
+          retrainModelFromLogs();
           saveState();
-          renderPalateTab();
-          showToast(state.lang === 'zh' ? '已刪除該筆品飲紀錄' : 'Brew log deleted');
+          renderAll();
+          showToast(state.lang === 'zh' ? '已刪除紀錄並重新校正模型' : 'Brew log deleted & model retrained');
         });
         document.getElementById('resetLearningBtn').addEventListener('click', () => {
           openConfirmModal(
@@ -5697,6 +5801,7 @@
               state.dAffinity = zeroVec();
               state.fmFactors = initFmFactors();
               state.psychophysics = {
+                aroma:      { alpha: 1.0, beta: 0.0 },
                 sweetness:  { alpha: 1.0, beta: 0.0 },
                 umami:      { alpha: 1.0, beta: 0.0 },
                 body:       { alpha: 1.0, beta: 0.0 },
@@ -5934,11 +6039,23 @@
         ).join('');
 
         const postBtn = document.getElementById('applyOpticalPosteriorBtn');
-        if (tea.isCustom) {
+        if (tea.isCustom && tea.vecMode !== 'prior') {
           postBtn.classList.remove('hidden');
-          postBtn.textContent = isZh ? '以校正光譜更新未知茶後驗' : 'Update Unknown Tea Posterior';
+          postBtn.textContent = isZh ? '以光譜更新發酵與焙火後驗' : 'Update Ox & Roast Posterior';
         } else {
           postBtn.classList.add('hidden');
+        }
+        const depBtn = document.getElementById('applyOpticalDepletionBtn');
+        if (depBtn) {
+          const showDep = depRatio !== null && (depRatio <= 0.72 || depRatio >= 1.12);
+          depBtn.classList.toggle('hidden', !showDep);
+          depBtn.textContent = isZh ? '依光學衰退校準下一泡秒數' : 'Calibrate Next Steep from Depletion';
+        }
+        const coolBtn = document.getElementById('applyOpticalCoolBtn');
+        if (coolBtn) {
+          const showCool = (unox >= 0.45 && rg > expectedRG + 0.16 && bg > 1.35 && rec.temp >= 85);
+          coolBtn.classList.toggle('hidden', !showCool);
+          coolBtn.textContent = isZh ? '套用 −3°C 降溫修正' : 'Apply −3°C Temp Adjustment';
         }
       }
 
@@ -6059,14 +6176,46 @@
         const tea = getTeaById(state.selectedTeaId);
         if (!tea || !tea.isCustom || !ui.opticalCurrent) return;
         const adjRG = Math.max(0.08, ui.opticalCurrent.rg - (ui.opticalCurrent.thermalYellowShift || 0));
+        const bgVal = ui.opticalCurrent.bg || 1.2;
         const inferredOx = Math.max(0.05, Math.min(0.95, (adjRG - 0.14) / 0.62));
-        const newOptOx = +(0.55 * ((tea.posteriorVec ? tea.posteriorVec.oxidation : tea.vec.oxidation) || 0.3) + 0.45 * inferredOx).toFixed(3);
-        syncCustomPosterior(tea.id, { oxidation: newOptOx });
+        // Broad browning (high A_B/A_G alongside high A_R/A_G) indicates Maillard roast pigments
+        const inferredRoast = Math.max(0.05, Math.min(0.92, (bgVal - 1.25) * 0.55 + Math.max(0, adjRG - 0.40) * 0.5));
+        const basePost = tea.posteriorVec || tea.vec;
+        const newOptOx = +(0.55 * (basePost.oxidation || 0.3) + 0.45 * inferredOx).toFixed(2);
+        const newOptRoast = +(0.65 * (basePost.roast || 0.15) + 0.35 * inferredRoast).toFixed(2);
+        syncCustomPosterior(tea.id, { oxidation: newOptOx, roast: newOptRoast });
         saveState();
+        renderAll();
+        showToast(state.lang === 'zh'
+          ? `已更新「${teaName(tea)}」後驗：發酵 ${Math.round(newOptOx * 100)}% · 焙火 ${Math.round(newOptRoast * 100)}%`
+          : `Updated "${teaName(tea)}" posterior: Ox ${Math.round(newOptOx * 100)}% · Roast ${Math.round(newOptRoast * 100)}%`);
+      });
+
+      document.getElementById('applyOpticalDepletionBtn').addEventListener('click', () => {
+        if (!ui.opticalCurrent || ui.opticalCurrent.depRatio == null) return;
+        const dep = ui.opticalCurrent.depRatio;
+        const k = ui.perSteepTarget || 2;
+        // If cup is visibly faded (dep < 0.72), signal higher prior depletion (mult > 1) so inverse-Fickian solver stretches Steep k+1!
+        const calMult = dep < 0.72 ? Math.min(1.65, +(1.0 + (0.80 - dep) * 1.1).toFixed(2)) : Math.max(0.70, +(1.0 - (dep - 1.05) * 0.5).toFixed(2));
+        ui.sessionActualMultipliers[k] = calMult;
+        loadSteepIntoTimer(ui.steepIndex);
         renderBrewTab();
         showToast(state.lang === 'zh'
-          ? `已依校正光譜更新「${teaName(tea)}」發酵度後驗 (${Math.round(tea.vec.oxidation * 100)}%)`
-          : `Updated "${teaName(tea)}" oxidation posterior to ${Math.round(tea.vec.oxidation * 100)}% (temp/pH compensated)`);
+          ? `已依第 ${k} 泡光學衰退比 (${dep.toFixed(2)}×) 校準後續泡數時間！`
+          : `Calibrated next steep timer from Steep #${k} optical depletion (${dep.toFixed(2)}×)!`);
+      });
+
+      document.getElementById('applyOpticalCoolBtn').addEventListener('click', () => {
+        const tea = getTeaById(state.selectedTeaId);
+        if (!tea) return;
+        if (!state.teaResiduals[tea.id]) state.teaResiduals[tea.id] = { temp: 0, ratio: 0, steep1: 0, steepLate: 0, affinity: 0, count: 1 };
+        state.teaResiduals[tea.id].temp = Math.max(-6, +(state.teaResiduals[tea.id].temp - 3.0).toFixed(1));
+        saveState();
+        loadSteepIntoTimer(ui.steepIndex);
+        renderAll();
+        showToast(state.lang === 'zh'
+          ? `已為「${teaName(tea)}」套用 −3°C 降溫以減少熱黃化！`
+          : `Applied −3°C adjustment for "${teaName(tea)}" to prevent thermal yellowing!`);
       });
 
       // Dry Leaf Photo Upload Listeners (Add Unknown Tea + Any Dictionary Tea Modal)
@@ -6128,6 +6277,110 @@
       });
 
       // ==================== EXPORT / IMPORT JSON, EDIT TEA MODAL & SESSION CLUSTERING ====================
+      // Full deterministic model replay from state.brewLogs so editing or deleting any log/session cleanly updates ALL weights & psychophysics!
+      function retrainModelFromLogs() {
+        state.wTemp = zeroVec();
+        state.wRatio = zeroVec();
+        state.wSteep1 = zeroVec();
+        state.wSteepLate = zeroVec();
+        state.vAffinity = zeroVec();
+        state.dAffinity = zeroVec();
+        state.fmFactors = initFmFactors();
+        state.teaResiduals = {};
+        state.psychophysics = {
+          aroma:      { alpha: 1.0, beta: 0.0 },
+          sweetness:  { alpha: 1.0, beta: 0.0 },
+          umami:      { alpha: 1.0, beta: 0.0 },
+          body:       { alpha: 1.0, beta: 0.0 },
+          bitterness: { alpha: 1.0, beta: 0.0 }
+        };
+        // Reset custom tea posteriors back to their priors before replaying evidence
+        (state.customTeas || []).forEach(ct => {
+          if (ct.priorVec) {
+            ct.posteriorVec = { ...ct.priorVec };
+            if (ct.vecMode !== 'prior') ct.vec = { ...ct.priorVec };
+          }
+          ct.oxUnc = 0.25;
+          ct.roastUnc = 0.22;
+        });
+
+        const chronological = [...(state.brewLogs || [])].reverse();
+        const eta = 0.28, lambdaMain = 0.01, lambdaDiag = 0.05, lambdaFm = 0.08, tau = 0.6;
+        chronological.forEach(log => {
+          const tea = getTeaById(log.teaId);
+          if (!tea) return;
+          const methodId = log.method || 'gongfu';
+          const sc = log.scores || { strength: 3, aroma: 3, sweetness: 3, bitterness: 2, astringency: 2, umami: 3, smoothness: 3, huigan: 3 };
+          if (!state.teaResiduals[tea.id]) state.teaResiduals[tea.id] = { temp: 0, ratio: 0, steep1: 0, steepLate: 0, affinity: 0, count: 0 };
+          const res = state.teaResiduals[tea.id];
+          res.count += 1;
+
+          let dFbSteep = 0, dFbTemp = 0, dFbRatio = 0;
+          const scStr = sc.strength ?? 3, scAro = sc.aroma ?? 3, scBit = sc.bitterness ?? 2, scAst = sc.astringency ?? 2;
+          if (scStr <= 2) { const m = 3 - scStr; dFbSteep += 0.09 * m; dFbRatio += 0.25 * m; }
+          else if (scStr >= 4) { const m = scStr - 3; dFbSteep -= 0.09 * m; dFbRatio -= 0.25 * m; }
+          if (scBit >= 4 || scAst >= 4) { const m = Math.max(scBit - 3, scAst - 3); dFbTemp -= 1.6 * m; dFbSteep -= 0.07 * m; }
+          if (scAro <= 2) { const m = 3 - scAro; dFbTemp += 1.4 * m; dFbSteep -= 0.03 * m; }
+          if ((sc.sweetness ?? 3) >= 4 && (sc.huigan ?? 3) >= 4) dFbTemp *= 0.7;
+
+          const hasExtIssue = scStr <= 2 || scStr >= 4 || scBit >= 4 || scAst >= 4 || scAro <= 2;
+          const aff = log.affinity || 'like';
+          const brewScale = (aff === 'love' && !hasExtIssue) ? 0.25 : (aff === 'dislike' ? 1.15 : 1.0);
+          const dTemp = methodId === 'coldbrew' ? 0 : dFbTemp * brewScale;
+          const dRatio = dFbRatio * brewScale;
+          const isS1 = (log.steepLabelEn || '').includes('#1');
+          const dS1 = isS1 ? dFbSteep * brewScale : 0;
+          const dSL = !isS1 ? dFbSteep * brewScale : 0;
+
+          const updW = (wObj, param, delta, clampVal) => {
+            if (delta === 0) return;
+            const xM = maskVec(tea.vec, getParamMask(param, methodId));
+            const normSq = ALL_DIMS.reduce((s, d) => s + xM[d] * xM[d], 0) + tau;
+            for (const d of ALL_DIMS) {
+              wObj[d] = Math.max(-clampVal, Math.min(clampVal, +((1 - lambdaMain) * wObj[d] + delta * (xM[d] / normSq) * eta).toFixed(3)));
+            }
+          };
+          updW(state.wTemp, 'temp', dTemp, 6.0);
+          updW(state.wRatio, 'ratio', dRatio, 1.8);
+          updW(state.wSteep1, 'steep1', dS1, 0.40);
+          updW(state.wSteepLate, 'steepLate', dSL, 0.35);
+
+          const shrink = res.count / (res.count + 2);
+          res.temp = Math.max(-5, Math.min(5, +(res.temp + dTemp * 0.22 * shrink).toFixed(2)));
+          res.ratio = Math.max(-1.5, Math.min(1.5, +(res.ratio + dRatio * 0.22 * shrink).toFixed(2)));
+          res.steep1 = Math.max(-0.35, Math.min(0.35, +(res.steep1 + dS1 * 0.22 * shrink).toFixed(3)));
+          res.steepLate = Math.max(-0.30, Math.min(0.30, +(res.steepLate + dSL * 0.22 * shrink).toFixed(3)));
+
+          const targetMap = { love: 1.4, like: 0.55, neutral: 0.0, dislike: -1.3 };
+          const yTarget = targetMap[aff] ?? 0.55;
+          const qExec = ((aff === 'dislike' || aff === 'neutral') && hasExtIssue) ? 0.20 : 1.0;
+          const errAff = Math.max(-2.0, Math.min(2.0, (yTarget - computeAffinity(tea).raw) * qExec));
+          const x = tea.vec;
+          const normSqAll = ALL_DIMS.reduce((s, d) => s + (x[d] || 0) ** 2, 0) + tau;
+          const sumF = [0, 0];
+          for (const d of ALL_DIMS) { const xi = x[d] || 0; sumF[0] += state.fmFactors[d][0] * xi; sumF[1] += state.fmFactors[d][1] * xi; }
+          for (const d of ALL_DIMS) {
+            const xi = x[d] || 0;
+            state.vAffinity[d] = Math.max(-2.2, Math.min(2.2, +((1 - lambdaMain) * state.vAffinity[d] + 0.36 * errAff * (xi / normSqAll)).toFixed(4)));
+            state.dAffinity[d] = Math.max(-1.5, Math.min(1.5, +((1 - lambdaDiag) * state.dAffinity[d] + 0.16 * errAff * ((xi * xi) / normSqAll)).toFixed(4)));
+            for (let f = 0; f < 2; f++) {
+              const pOld = state.fmFactors[d][f];
+              const grad = xi * (sumF[f] - pOld * xi);
+              state.fmFactors[d][f] = Math.max(-1.2, Math.min(1.2, +((1 - lambdaFm) * pOld + 0.22 * errAff * (grad / normSqAll)).toFixed(4)));
+            }
+          }
+          res.affinity = Math.max(-1.5, Math.min(1.5, +(res.affinity + 0.28 * errAff * shrink).toFixed(3)));
+
+          // Replay Psychophysics (including Aroma!)
+          const vessel = getVesselById(state.selectedVesselId);
+          const rec = computePersonalizedRecipe(tea, vessel, methodId);
+          updatePsychophysics(tea, sc, log.brewTemp || rec.temp, rec.ratio, log.actualSec || 40, methodId, isS1 ? 1 : 2, rec.rinse > 0, log.drinkTemp || 50);
+
+          // Replay Flavor-Chip Bayesian posterior on custom teas
+          if (tea.isCustom && log.notesMap) applyFlavorNotesPosterior(tea, log.notesMap);
+        });
+      }
+
       function updateEndSessionBtn() {
         const cnt = (state.stagedSession && state.stagedSession.logs) ? state.stagedSession.logs.length : 0;
         const txt = document.getElementById('endSessionBtnText');
@@ -6495,10 +6748,11 @@
               state.brewLogs.unshift(l);
             });
           }
+          retrainModelFromLogs();
           saveState();
           closeSessModal();
           renderAll();
-          showToast(state.lang === 'zh' ? '已更新茶席紀錄' : 'Session updated');
+          showToast(state.lang === 'zh' ? '已更新茶席紀錄並重新校正模型！' : 'Session updated & palate model retrained!');
         }
       });
 
@@ -6916,9 +7170,10 @@
           () => {
             state.brewLogs = [];
             state.sessions = {};
+            retrainModelFromLogs();
             saveState();
-            renderPalateTab();
-            showToast(state.lang === 'zh' ? '已清空所有紀錄' : 'All logs cleared');
+            renderAll();
+            showToast(state.lang === 'zh' ? '已清空紀錄並重設學習模型' : 'All logs cleared & model reset');
           }
         );
       });
@@ -6957,9 +7212,10 @@
           const sid = delSessBtn.getAttribute('data-del-session');
           state.brewLogs = state.brewLogs.filter(l => (l.sessionId || `legacy_${l.teaId}_${l.method}_${l.vesselName}`) !== sid);
           if (state.sessions) delete state.sessions[sid];
+          retrainModelFromLogs();
           saveState();
-          renderPalateTab();
-          showToast(state.lang === 'zh' ? '已刪除整場茶席紀錄' : 'Deleted brewing session');
+          renderAll();
+          showToast(state.lang === 'zh' ? '已刪除整場茶席並重新校正模型' : 'Deleted session & retrained model');
           return;
         }
       });
