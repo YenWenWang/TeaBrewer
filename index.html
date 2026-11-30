@@ -93,7 +93,7 @@
           <i data-lucide="upload" class="w-3.5 h-3.5 text-[#B4652E]"></i>
           <span class="hidden sm:inline" id="importDataLbl">Import</span>
         </label>
-        <input id="importDataInput" type="file" accept="application/json,.json" class="hidden" />
+        <input id="importDataInput" type="file" accept=".json,application/json,text/plain,*/*" class="hidden" />
         <button id="testChimeBtn" type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-[#E5DEC9] text-[#B4652E] hover:bg-[#FAF8F4] hover:border-[#B4652E] transition" title="Test timer bell">
           <i data-lucide="bell-ring" class="w-4 h-4"></i>
         </button>
@@ -2937,8 +2937,17 @@
         return { startTemp: +startTemp.toFixed(1), vesselTemp: Math.round(vesselTemp), dropC: +(kettleTempC - startTemp).toFixed(1), isGrandpa: false };
       }
 
+      function stampSteepEndClock(resetExtra = true) {
+        const nowMs = Date.now();
+        ui.lastSteepEndMs = nowMs;
+        state.lastSteepEndMs = nowMs;
+        if (resetExtra) ui.extraIdleSec = 0;
+        saveState();
+      }
+
       function getCurrentIdleSec() {
-        const elapsed = ui.lastSteepEndMs ? Math.max(0, Math.round((Date.now() - ui.lastSteepEndMs) / 1000)) : 0;
+        const refMs = ui.lastSteepEndMs || state.lastSteepEndMs || null;
+        const elapsed = refMs ? Math.max(0, Math.round((Date.now() - refMs) / 1000)) : 0;
         return elapsed + (ui.extraIdleSec || 0);
       }
 
@@ -3980,10 +3989,12 @@
           notesMap: { ...notesMap },
           note: noteText || '',
           posteriorNote: summary,
-          optical: ui.opticalCurrent ? { ...ui.opticalCurrent } : (existing ? existing.optical : null)
+          optical: ui.opticalCurrent ? { ...ui.opticalCurrent } : (existing ? existing.optical : null),
+          photo: ui.opticalThumb || (existing ? existing.photo : null)
         };
         if (exIdx >= 0) state.stagedSession.logs[exIdx] = stagedEntry;
         else state.stagedSession.logs.push(stagedEntry);
+        ui.opticalThumb = null;
 
         // Idempotent full replay across committed + staged logs so re-saving the same steep NEVER double-counts updates!
         retrainModelFromLogs();
@@ -4283,6 +4294,12 @@
           const recStart = computePersonalizedRecipe(teaStart, getVesselById(state.selectedVesselId), state.selectedMethod);
           const curStart = recStart.timerSteps[ui.steepIndex];
           if (curStart && !curStart.isRinse) {
+            // Sync recommended time from exact wall-clock gap right before starting (unless user customized time)
+            if (ui.totalSec === ui.recommendedSec) {
+              ui.recommendedSec = curStart.sec;
+              ui.totalSec = curStart.sec;
+              ui.remainingSec = curStart.sec;
+            }
             if (!ui.frozenIdleMin) ui.frozenIdleMin = {};
             ui.frozenIdleMin[curStart.steepNum] = curStart.steepNum >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0;
           }
@@ -5447,6 +5464,7 @@
                   <div class="text-[10px] font-bold uppercase tracking-wider text-[#5C635E] pl-1">${state.lang === 'zh' ? '品飲回饋 (Feedback)' : 'Tasting Feedback'}</div>
                   ${steepsChrono.map(log => `
                     <div class="p-2.5 rounded-xl bg-white border border-[#EFE9DC] flex flex-wrap items-center justify-between gap-2 text-xs">
+                      ${log.photo ? `<img src="${log.photo}" alt="Steep liquor" class="w-11 h-11 rounded-lg object-cover border border-[#E5DEC9] shrink-0" />` : ''}
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5 flex-wrap">
                           <span class="font-bold text-[#2F5D50]">${state.lang === 'zh' ? (log.steepLabelZh || log.teaNameZh) : (log.steepLabelEn || log.teaNameEn)}</span>
@@ -5853,15 +5871,13 @@
             getSteepDraft(String(cur.steepNum)).manualSec = actualSec;
             recordPhysicalBrew(cur.steepNum, actualSec, cur.temp);
             ui.perSteepTarget = cur.steepNum;
-            ui.lastSteepEndMs = Date.now();
-            ui.extraIdleSec = 0;
+            stampSteepEndClock(true);
             loadSteepIntoTimer(Math.min(rec.timerSteps.length - 1, ui.steepIndex + 1));
             renderBrewTab();
             const overNote = extraOver > 0 ? (state.lang === 'zh' ? `，含超時 +${extraOver}s` : `, +${extraOver}s overtime`) : '';
             showToast(state.lang === 'zh' ? `第 ${cur.steepNum} 泡出湯完成 (${actualSec}s${overNote}) — 間隔計時已啟動` : `Steep #${cur.steepNum} done (${actualSec}s${overNote}) — idle gap timer started`);
           } else {
-            ui.lastSteepEndMs = Date.now();
-            ui.extraIdleSec = 0;
+            stampSteepEndClock(true);
             loadSteepIntoTimer(Math.min(rec.timerSteps.length - 1, ui.steepIndex + 1));
             renderBrewTab();
             showToast(state.lang === 'zh' ? '溫潤洗茶完成，準備第 1 泡' : 'Rinse done — ready for Steep #1');
@@ -6634,6 +6650,16 @@
               canvas.height = targetH;
             }
             ui.opticalImg = img;
+            // Save a compact ~240px JPEG thumbnail (~12-18 KB) for per-steep display in Session Review & Journal
+            try {
+              const tCanvas = document.createElement('canvas');
+              const tw = 240;
+              const th = Math.max(120, Math.min(280, Math.round(tw * (img.height / Math.max(1, img.width)))));
+              tCanvas.width = tw;
+              tCanvas.height = th;
+              tCanvas.getContext('2d').drawImage(img, 0, 0, tw, th);
+              ui.opticalThumb = tCanvas.toDataURL('image/jpeg', 0.68);
+            } catch (eThumb) { ui.opticalThumb = null; }
             ui.opticalRimPt = null;
             ui.opticalTeaPt = null;
             ui.opticalRimRgb = null;
@@ -6665,6 +6691,7 @@
         ui.opticalRimRgb = null;
         ui.opticalTeaRgb = null;
         ui.opticalCurrent = null;
+        ui.opticalThumb = null;
         document.getElementById('opticalFileInput').value = '';
         drawOpticalCanvas();
         computeOpticalDiagnostics();
@@ -7022,6 +7049,8 @@
         ui.tempOverride = null;
         ui.gramsOverride = null;
         ui.frozenIdleMin = {};
+        ui.lastSteepEndMs = null;
+        state.lastSteepEndMs = null;
 
         updateEndSessionBtn();
       }
@@ -7147,8 +7176,11 @@
             <div class="rounded-xl border border-[#E5DEC9] bg-white p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-[#2F5D50]">${isZh ? (log.steepLabelZh || log.teaNameZh) : (log.steepLabelEn || log.teaNameEn)}</span>
-                  <span class="text-[10px] text-[#828A84]">${log.timestamp || ''}</span>
+                  ${log.photo ? `<div class="relative shrink-0"><img src="${log.photo}" alt="Steep liquor" class="w-11 h-11 rounded-lg object-cover border border-[#E5DEC9]" /><button type="button" data-sm-del-photo="${idx}" class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 text-white text-[10px] leading-none flex items-center justify-center shadow" title="Remove steep photo">×</button></div>` : ''}
+                  <div>
+                    <span class="text-xs font-bold text-[#2F5D50]">${isZh ? (log.steepLabelZh || log.teaNameZh) : (log.steepLabelEn || log.teaNameEn)}</span>
+                    <span class="text-[10px] text-[#828A84] ml-1.5">${log.timestamp || ''}</span>
+                  </div>
                 </div>
                 <div class="flex items-center gap-1.5">
                   <select data-sm-idx="${idx}" data-sm-aff="1" class="px-2 py-1 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] text-[11px] font-medium text-[#1F2421]">${affOpts}</select>
@@ -7333,6 +7365,15 @@
             const cur = log.notesMap[nid] || 0;
             if (cur === 1) log.notesMap[nid] = 2;
             else delete log.notesMap[nid];
+            renderSessionEditorModal();
+          }
+          return;
+        }
+        const delPhBtn = e.target.closest('[data-sm-del-photo]');
+        if (delPhBtn && ui.sessModalData) {
+          const pIdx = Number(delPhBtn.getAttribute('data-sm-del-photo'));
+          if (ui.sessModalData.logs[pIdx]) {
+            ui.sessModalData.logs[pIdx].photo = null;
             renderSessionEditorModal();
           }
           return;
@@ -7759,17 +7800,39 @@
         const reader = new FileReader();
         reader.onload = ev => {
           try {
-            const parsed = JSON.parse(ev.target.result);
-            const incoming = parsed && parsed.state ? parsed.state : parsed;
+            const rawText = String(ev.target.result || '').replace(/^﻿/, '').trim();
+            const parsed = JSON.parse(rawText);
+            const incoming = (parsed && parsed.state && typeof parsed.state === 'object') ? parsed.state : parsed;
             if (!incoming || typeof incoming !== 'object') throw new Error('Invalid format');
             state = normalizeState(incoming);
-            saveState();
-            startFreshSession();
+            // Preserve imported stagedSession instead of wiping it!
+            if (state.stagedSession && state.stagedSession.meta && state.stagedSession.meta.id) {
+              ui.currentSessionId = state.stagedSession.meta.id;
+            } else {
+              ui.currentSessionId = 'sess_' + Date.now();
+            }
+            ui.lastSteepEndMs = state.lastSteepEndMs || null;
+            ui.sessionActualMultipliers = {};
+            ui.sessionSteepRatings = {};
+            ui.steepDrafts = {};
+            ui.tempOverride = null;
+            ui.gramsOverride = null;
+            retrainModelFromLogs();
+            let quotaWarn = false;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (qe) { quotaWarn = true; }
+            updateEndSessionBtn();
             loadSteepIntoTimer(0);
             renderAll();
-            showToast(state.lang === 'zh' ? '已成功匯入備份資料！' : 'Backup imported successfully!');
+            const sessCnt = Object.keys(state.sessions || {}).length;
+            const logCnt = (state.brewLogs || []).length;
+            const stagedCnt = (state.stagedSession && state.stagedSession.logs) ? state.stagedSession.logs.length : 0;
+            const customCnt = (state.customTeas || []).length;
+            const summaryMsg = state.lang === 'zh'
+              ? `已匯入 ${sessCnt} 場茶席（${logCnt} 筆紀錄）、${customCnt} 款自訂茶${stagedCnt ? `、${stagedCnt} 筆暫存泡` : ''}${quotaWarn ? '（注意：瀏覽器儲存空間已滿）' : ''}`
+              : `Imported ${sessCnt} session(s) (${logCnt} logs), ${customCnt} custom tea(s)${stagedCnt ? `, ${stagedCnt} staged` : ''}${quotaWarn ? ' (localStorage full!)' : ''}`;
+            showToast(summaryMsg, quotaWarn ? 'amber' : 'jade');
           } catch (err) {
-            showToast(state.lang === 'zh' ? 'JSON 格式錯誤，無法匯入' : 'Invalid JSON backup file');
+            showToast(state.lang === 'zh' ? 'JSON 格式錯誤，無法匯入' : 'Invalid JSON backup file', 'amber');
           }
           document.getElementById('importDataInput').value = '';
         };
@@ -7908,13 +7971,13 @@
       updateOpticalI18n();
       updateEndSessionBtn();
 
-      // Background idle-gap ticker: automatically refreshes pot cooling & suggested steep time while waiting between steeps
-      setInterval(() => {
-        if (!ui.timerRunning && ui.lastSteepEndMs && state.activeTab === 'brew' && (ui.perSteepTarget || 1) >= 2) {
-          loadSteepIntoTimer(ui.steepIndex);
+      // Restore persisted system-clock timestamp & refresh gap purely on focus/visibility (zero background polling timer!)
+      if (state.lastSteepEndMs) ui.lastSteepEndMs = state.lastSteepEndMs;
+      window.addEventListener('focus', () => {
+        if (!ui.timerRunning && (ui.lastSteepEndMs || state.lastSteepEndMs) && state.activeTab === 'brew') {
           renderBrewTab();
         }
-      }, 15000);
+      });
     })();
   </script>
 </body>
