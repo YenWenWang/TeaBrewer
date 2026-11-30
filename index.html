@@ -94,6 +94,9 @@
           <span class="hidden sm:inline" id="importDataLbl">Import</span>
         </label>
         <input id="importDataInput" type="file" accept="application/json,.json" class="hidden" />
+        <button id="testChimeBtn" type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-[#E5DEC9] text-[#B4652E] hover:bg-[#FAF8F4] hover:border-[#B4652E] transition" title="Test timer bell">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i>
+        </button>
         <button id="muteToggleBtn" type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white border border-[#E5DEC9] text-[#5C635E] hover:text-[#2F5D50] hover:border-[#2F5D50] transition" title="Toggle timer chime">
           <i data-lucide="volume-2" class="w-4 h-4" id="muteIcon"></i>
         </button>
@@ -291,6 +294,11 @@
                 </div>
               </div>
 
+              <!-- Large, thumb-friendly Done / Stop Alarm primary button -->
+              <button type="button" id="sessResetBtn" class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-base font-bold tracking-wide transition shadow-lg flex items-center justify-center gap-2">
+                <span id="sessResetBtnText" data-i18n="btn_new_session">Done</span>
+              </button>
+
               <!-- Stateful Multi-Steep Carryover Bar -->
               <div class="border-t border-stone-700/80 pt-3 flex flex-wrap items-center justify-between gap-3 text-[11px]">
                 <div class="flex flex-wrap items-center gap-4">
@@ -306,7 +314,6 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button type="button" id="sessUnderBtn" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 transition" data-i18n="btn_poured_early">Poured Early (-30%)</button>
                   <button type="button" id="sessOverBtn" class="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 transition" data-i18n="btn_oversteeped">Over-steeped (+50%)</button>
-                  <button type="button" id="sessResetBtn" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-semibold transition" data-i18n="btn_new_session">Done</button>
                 </div>
               </div>
 
@@ -314,8 +321,7 @@
               <div id="idleCoolingRow" class="border-t border-stone-700/80 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span id="idleCoolingNote" class="text-stone-300">Pot warm · 0m idle</span>
                 <div class="flex items-center gap-1.5">
-                  <button type="button" id="simIdleGapBtn" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 transition" data-i18n="btn_sim_gap">+10m Pause</button>
-                  <button type="button" id="prewarmedBtn" class="px-2 py-0.5 rounded bg-stone-800 hover:bg-[#2F5D50] text-emerald-300 transition" data-i18n="btn_prewarmed">Pre-warmed</button>
+                  <button type="button" id="prewarmedBtn" class="px-2.5 py-0.5 rounded bg-[#2F5D50] text-emerald-100 border border-emerald-500/40 font-medium transition">Pre-warmed: ON</button>
                 </div>
               </div>
 
@@ -2632,6 +2638,9 @@
         elapsedSec: 0,
         timerRunning: false,
         timerHandle: null,
+        overtimeSec: 0,
+        alarmRinging: false,
+        alarmLoopHandle: null,
         rinseEnabled: true,
         rinseOverride: null, // null = follow tea default, true/false = user toggle
         tempOverride: null,  // null = use personalized recommendation
@@ -2645,6 +2654,8 @@
         dictFamily: 'all',
         lastSteepEndMs: null,
         extraIdleSec: 0,
+        frozenIdleMin: {},
+        prewarmed: true,
         combineMode: false,
         combinedSteeps: [1],
         perSteepTarget: 1,
@@ -2970,7 +2981,9 @@
         const states = [];
         for (let k = 1; k <= baseSteeps.length; k++) {
           const stepTemp = (methodId === 'gongfu' && k >= 4 && baseTemp < 98) ? Math.min(100, baseTemp + 2) : baseTemp;
-          const idleSec = (k === (ui.perSteepTarget || 1) && k >= 2) ? getCurrentIdleSec() : 0;
+          const idleSec = (k === 1 && !ui.prewarmed && !rinseOn)
+            ? 3600
+            : ((k === (ui.perSteepTarget || 1) && k >= 2) ? getCurrentIdleSec() : 0);
           const cooled = computeIdleCooledTemp(stepTemp, vessel, idleSec);
           const actPourTemp = cooled.startTemp;
           const nomSec = baseSteeps[k - 1];
@@ -3732,9 +3745,10 @@
         const tempVal = Math.round(tempOverride != null ? tempOverride : (stepObj ? stepObj.temp : rec.temp));
         const exIdx = sess.brews.findIndex(b => b.steepNum === steepNum);
         const existing = exIdx >= 0 ? sess.brews[exIdx] : null;
+        const frozenVal = (ui.frozenIdleMin && ui.frozenIdleMin[steepNum] != null) ? ui.frozenIdleMin[steepNum] : null;
         const idleVal = idleMinOverride != null
           ? Math.max(0, Math.round(idleMinOverride))
-          : (existing ? existing.idleMin : (steepNum >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0));
+          : (frozenVal != null ? frozenVal : (existing ? existing.idleMin : (steepNum >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0)));
         const entry = {
           steepNum,
           sec: Math.max(1, Math.round(sec)),
@@ -3952,11 +3966,77 @@
       // =========================================================================
       // 10. AUDIO & UI HELPERS
       // =========================================================================
+      // Synthesize a real 16-bit PCM WAV chime played via HTML5 <audio> (Media channel — audible even when iPhone Silent switch is ON!)
+      let bellAudioEl = null;
+      let bellAudioUnlocked = false;
+      function buildBellWavBlobUrl() {
+        const sr = 22050;
+        const dur = 1.95;
+        const n = Math.floor(sr * dur);
+        const buf = new ArrayBuffer(44 + n * 2);
+        const view = new DataView(buf);
+        const wStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+        wStr(0, 'RIFF'); view.setUint32(4, 36 + n * 2, true); wStr(8, 'WAVE');
+        wStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+        view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+        wStr(36, 'data'); view.setUint32(40, n * 2, true);
+        const pulses = [
+          { t0: 0.00, freqs: [[587.33, 0.55], [1174.66, 0.25], [1760.0, 0.12]] },
+          { t0: 0.42, freqs: [[659.25, 0.55], [1318.51, 0.25], [1975.5, 0.12]] },
+          { t0: 0.84, freqs: [[880.00, 0.60], [1318.51, 0.28], [1760.0, 0.15]] }
+        ];
+        for (let i = 0; i < n; i++) {
+          const t = i / sr;
+          let sample = 0;
+          for (const p of pulses) {
+            const dt = t - p.t0;
+            if (dt < 0 || dt > 1.1) continue;
+            const env = Math.min(1, dt / 0.008) * Math.exp(-dt * 4.2);
+            for (const [f, amp] of p.freqs) {
+              sample += Math.sin(2 * Math.PI * f * dt) * amp * env;
+            }
+          }
+          const clamped = Math.max(-0.95, Math.min(0.95, sample * 0.9));
+          view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+        }
+        return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+      }
+
+      function ensureBellAudio() {
+        if (!bellAudioEl) {
+          bellAudioEl = new Audio(buildBellWavBlobUrl());
+          bellAudioEl.preload = 'auto';
+          bellAudioEl.setAttribute('playsinline', '');
+          bellAudioEl.volume = 1.0;
+        }
+        return bellAudioEl;
+      }
+
       function unlockAudio() {
         try {
+          if (navigator.audioSession && 'type' in navigator.audioSession) {
+            try { navigator.audioSession.type = 'playback'; } catch (e) {}
+          }
+          const el = ensureBellAudio();
+          if (!bellAudioUnlocked) {
+            el.muted = true;
+            const pr = el.play();
+            if (pr && typeof pr.then === 'function') {
+              pr.then(() => {
+                el.pause();
+                el.currentTime = 0;
+                el.muted = false;
+                bellAudioUnlocked = true;
+              }).catch(() => { el.muted = false; });
+            } else {
+              el.pause();
+              el.currentTime = 0;
+              el.muted = false;
+              bellAudioUnlocked = true;
+            }
+          }
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           if (audioCtx.state === 'suspended') audioCtx.resume();
-          // Play a 1-sample silent buffer inside user gesture to permanently unlock iOS Safari & Android Chrome Web Audio
           const buf = audioCtx.createBuffer(1, 1, 22050);
           const src = audioCtx.createBufferSource();
           src.buffer = buf;
@@ -3975,33 +4055,42 @@
         if (state.muted) return;
         try {
           if (navigator.vibrate && !singlePulse) navigator.vibrate([250, 120, 250, 120, 320]);
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const triggerBells = () => {
-            const base = audioCtx.currentTime + 0.02;
-            const pulses = singlePulse ? [0] : [0, 0.42, 0.84];
-            pulses.forEach((offset, pIdx) => {
-              const t0 = base + offset;
-              const notes = pIdx === 2 ? [587.33, 880.0, 1174.66] : [587.33, 1174.66, 1760.0];
-              notes.forEach((f, idx) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = idx === 0 ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(f, t0);
-                const peak = idx === 0 ? 0.42 : (idx === 1 ? 0.18 : 0.08);
-                gain.gain.setValueAtTime(0.0001, t0);
-                gain.gain.linearRampToValueAtTime(peak, t0 + 0.015);
-                gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (singlePulse ? 0.8 : 1.35));
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(t0);
-                osc.stop(t0 + (singlePulse ? 0.85 : 1.4));
-              });
+          if (navigator.audioSession && 'type' in navigator.audioSession) {
+            try { navigator.audioSession.type = 'playback'; } catch (e) {}
+          }
+          // Primary: HTML5 <audio> WAV (routes through Media volume channel, works even on iPhone Silent Mode!)
+          const el = ensureBellAudio();
+          el.muted = false;
+          el.volume = 1.0;
+          el.currentTime = singlePulse ? 0.84 : 0;
+          const p = el.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => {
+              // Fallback: Web Audio API
+              try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const runWeb = () => {
+                  const base = audioCtx.currentTime + 0.02;
+                  const offsets = singlePulse ? [0] : [0, 0.42, 0.84];
+                  offsets.forEach((off, idx) => {
+                    const t0 = base + off;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(idx === 2 ? 880 : (idx === 1 ? 659.25 : 587.33), t0);
+                    gain.gain.setValueAtTime(0.0001, t0);
+                    gain.gain.linearRampToValueAtTime(0.55, t0 + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(t0);
+                    osc.stop(t0 + 1.05);
+                  });
+                };
+                if (audioCtx.state === 'suspended') audioCtx.resume().then(runWeb).catch(() => {});
+                else runWeb();
+              } catch (e2) {}
             });
-          };
-          if (audioCtx.state === 'suspended') {
-            audioCtx.resume().then(triggerBells).catch(() => {});
-          } else {
-            triggerBells();
           }
         } catch (e) {}
       }
@@ -4062,9 +4151,29 @@
         } catch (e) {}
       }
 
+      function startAlarmLoop() {
+        if (ui.alarmRinging) return;
+        ui.alarmRinging = true;
+        playChime(false);
+        ui.alarmLoopHandle = setInterval(() => {
+          if (!ui.alarmRinging) return;
+          playChime(false);
+        }, 2200);
+      }
+
+      function stopAlarmLoop() {
+        ui.alarmRinging = false;
+        if (ui.alarmLoopHandle) { clearInterval(ui.alarmLoopHandle); ui.alarmLoopHandle = null; }
+        try {
+          if (bellAudioEl) { bellAudioEl.pause(); bellAudioEl.currentTime = 0; }
+          if (navigator.vibrate) navigator.vibrate(0);
+        } catch (e) {}
+      }
+
       function stopTimer() {
         if (ui.timerHandle) { clearInterval(ui.timerHandle); ui.timerHandle = null; }
         ui.timerRunning = false;
+        stopAlarmLoop();
         releaseWakeLock();
       }
 
@@ -4080,6 +4189,7 @@
         ui.totalSec = steps[clamped].sec;
         ui.remainingSec = ui.totalSec;
         ui.elapsedSec = 0;
+        ui.overtimeSec = 0;
         renderTimerDisplay();
       }
 
@@ -4088,34 +4198,40 @@
         unlockAudio();
         requestWakeLock();
         if (ui.remainingSec <= 0) ui.remainingSec = ui.totalSec;
+        // Freeze the idle gap the moment Start is pressed so this steep's own brew time never leaks into its gap
+        if ((ui.elapsedSec || 0) === 0) {
+          const teaStart = getTeaById(state.selectedTeaId);
+          const recStart = computePersonalizedRecipe(teaStart, getVesselById(state.selectedVesselId), state.selectedMethod);
+          const curStart = recStart.timerSteps[ui.steepIndex];
+          if (curStart && !curStart.isRinse) {
+            if (!ui.frozenIdleMin) ui.frozenIdleMin = {};
+            ui.frozenIdleMin[curStart.steepNum] = curStart.steepNum >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0;
+          }
+        }
         const startRem = ui.remainingSec;
         const startElapsed = ui.elapsedSec || 0;
+        const startOver = ui.overtimeSec || 0;
         const startWallMs = Date.now();
         ui.timerRunning = true;
         renderTimerDisplay();
         const tickTimer = () => {
           const wallPassed = Math.floor((Date.now() - startWallMs) / 1000);
-          const nextRem = Math.max(0, startRem - wallPassed);
-          if (nextRem === ui.remainingSec && nextRem > 0) return;
-          ui.remainingSec = nextRem;
-          ui.elapsedSec = startElapsed + (startRem - nextRem);
-          if (ui.remainingSec <= 0) {
+          if (wallPassed < startRem) {
+            const nextRem = startRem - wallPassed;
+            if (nextRem === ui.remainingSec) return;
+            ui.remainingSec = nextRem;
+            ui.overtimeSec = 0;
+            ui.elapsedSec = startElapsed + wallPassed;
+          } else {
+            const nextOver = startOver + (wallPassed - startRem);
+            if (ui.alarmRinging && nextOver === ui.overtimeSec) return;
             ui.remainingSec = 0;
-            stopTimer();
-            const teaNow = getTeaById(state.selectedTeaId);
-            const recNow = computePersonalizedRecipe(teaNow, getVesselById(state.selectedVesselId), state.selectedMethod);
-            const curNow = recNow.timerSteps[ui.steepIndex];
-            if (curNow && !curNow.isRinse) {
-              const d = getSteepDraft(String(curNow.steepNum));
-              if (!d.manualSec) d.manualSec = ui.totalSec;
-              recordPhysicalBrew(curNow.steepNum, ui.totalSec, curNow.temp);
-              if (ui.totalSec !== ui.recommendedSec) {
-                ui.sessionActualMultipliers[curNow.steepNum] = +(Math.max(0.4, Math.min(2.2, ui.totalSec / Math.max(5, ui.recommendedSec)))).toFixed(2);
-                renderBrewTab();
-              }
+            ui.overtimeSec = nextOver;
+            ui.elapsedSec = startElapsed + wallPassed;
+            if (!ui.alarmRinging) {
+              startAlarmLoop();
+              showToast(state.lang === 'zh' ? '時間到！鬧鐘持續響鈴中，倒茶後請按下方「出湯完成」' : 'Time up! Alarm ringing — tap Done when poured', 'amber');
             }
-            ui.lastSteepEndMs = Date.now(); ui.extraIdleSec = 0; playChime();
-            showToast(t('done'), 'amber');
           }
           renderTimerDisplay();
         };
@@ -4567,11 +4683,26 @@
         const openEl = document.getElementById('sessOpennessVal');
         const resEl = document.getElementById('sessReservesVal');
         if (openEl) openEl.textContent = `${curStep.openness}%`;
+        const pwBtn = document.getElementById('prewarmedBtn');
+        if (pwBtn) {
+          pwBtn.textContent = state.lang === 'zh'
+            ? (ui.prewarmed ? '溫壺：開' : '溫壺：關（冷壺）')
+            : (ui.prewarmed ? 'Pre-warmed: ON' : 'Pre-warmed: OFF');
+          pwBtn.className = ui.prewarmed
+            ? 'px-2.5 py-0.5 rounded bg-[#2F5D50] text-emerald-100 border border-emerald-500/40 font-medium transition'
+            : 'px-2.5 py-0.5 rounded bg-stone-800 text-amber-300 border border-amber-500/40 font-medium transition';
+        }
         const idleEl = document.getElementById('idleCoolingNote');
         if (idleEl) {
-          const idSec = getCurrentIdleSec();
+          const isColdStart = (!ui.prewarmed && !curStep.isRinse && curStep.steepNum === 1 && !recipe.rinseActive && state.selectedMethod !== 'coldbrew');
+          const idSec = isColdStart ? 3600 : getCurrentIdleSec();
           const cooled = computeIdleCooledTemp(curStep.temp || recipe.temp, getVesselById(state.selectedVesselId), idSec);
-          if (idSec >= 60 && cooled.dropC >= 1.0 && !curStep.isRinse && state.selectedMethod !== 'coldbrew') {
+          if (isColdStart && cooled.dropC >= 0.5) {
+            idleEl.textContent = state.lang === 'zh'
+              ? `未溫壺（冷壺注水，起始水溫降至 ${cooled.startTemp}°C）→ 第 1 泡已自動延長補償`
+              : `Cold pot (un-preheated · mix temp ${cooled.startTemp}°C) → Steep #1 auto-stretched`;
+            idleEl.className = 'text-amber-300 font-medium';
+          } else if (!curStep.isRinse && curStep.steepNum >= 2 && idSec >= 60 && cooled.dropC >= 1.0 && state.selectedMethod !== 'coldbrew') {
             const mins = Math.round(idSec / 60);
             idleEl.textContent = state.lang === 'zh'
               ? `壺身靜置降溫約 ${mins} 分鐘（起始水溫降至 ${cooled.startTemp}°C）→ 計時器已自動延長補償`
@@ -4609,9 +4740,48 @@
         }
         if (!curStep.isRinse && !ui.combineMode) ui.perSteepTarget = curStep.steepNum;
         else if (!ui.perSteepTarget || ui.perSteepTarget > recipe.steeps.length) ui.perSteepTarget = 1;
-        document.getElementById('timerDisplay').textContent = formatSec(ui.remainingSec);
-        const pct = ui.totalSec > 0 ? Math.max(0, Math.min(100, (ui.remainingSec / ui.totalSec) * 100)) : 0;
-        document.getElementById('timerProgressBar').style.width = `${pct}%`;
+        const dispEl = document.getElementById('timerDisplay');
+        if (ui.alarmRinging || ui.overtimeSec > 0) {
+          dispEl.textContent = `+${formatSec(ui.overtimeSec)}`;
+          dispEl.classList.add('text-amber-400');
+          if (ui.alarmRinging) dispEl.classList.add('animate-pulse');
+          else dispEl.classList.remove('animate-pulse');
+          if (badge) {
+            const totNow = ui.totalSec + ui.overtimeSec;
+            badge.textContent = state.lang === 'zh'
+              ? `超時 +${ui.overtimeSec}s · 總計 ${totNow}s（按下方按鈕停止並記錄）`
+              : `Overtime +${ui.overtimeSec}s · Total ${totNow}s (tap Done to stop & record)`;
+          }
+        } else {
+          dispEl.textContent = formatSec(ui.remainingSec);
+          dispEl.classList.remove('text-amber-400', 'animate-pulse');
+        }
+        const pct = (ui.alarmRinging || ui.overtimeSec > 0)
+          ? 100
+          : (ui.totalSec > 0 ? Math.max(0, Math.min(100, (ui.remainingSec / ui.totalSec) * 100)) : 0);
+        const barEl = document.getElementById('timerProgressBar');
+        barEl.style.width = `${pct}%`;
+        barEl.className = (ui.alarmRinging || ui.overtimeSec > 0)
+          ? 'h-full bg-amber-500 transition-all duration-300'
+          : 'h-full bg-[#3A7262] transition-all duration-300';
+
+        const doneBtn = document.getElementById('sessResetBtn');
+        const doneTxt = document.getElementById('sessResetBtnText');
+        if (doneBtn && doneTxt) {
+          if (ui.alarmRinging) {
+            const totNow = ui.totalSec + ui.overtimeSec;
+            doneTxt.textContent = state.lang === 'zh'
+              ? `🔔 停止鬧鐘・出湯完成（${totNow}s）`
+              : `🔔 Stop Alarm & Done (${totNow}s)`;
+            doneBtn.className = 'w-full py-4 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-stone-950 text-lg font-extrabold tracking-wide transition shadow-xl flex items-center justify-center gap-2 animate-pulse';
+          } else {
+            const liveSec = (ui.elapsedSec >= 3 && ui.remainingSec > 0) ? ui.elapsedSec : (ui.totalSec + ui.overtimeSec);
+            doneTxt.textContent = state.lang === 'zh'
+              ? (ui.timerRunning ? `出湯完成（${liveSec}s）` : '出湯完成')
+              : (ui.timerRunning ? `Done (${liveSec}s)` : 'Done');
+            doneBtn.className = 'w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-base font-bold tracking-wide transition shadow-lg flex items-center justify-center gap-2';
+          }
+        }
 
         const btnText = document.getElementById('timerStartPauseText');
         if (ui.timerRunning) btnText.textContent = dict.pause;
@@ -5316,6 +5486,12 @@
         document.getElementById('langEnBtn').addEventListener('click', () => { state.lang = 'en'; saveState(); renderAll(); });
         document.getElementById('langZhBtn').addEventListener('click', () => { state.lang = 'zh'; saveState(); renderAll(); });
 
+        document.getElementById('testChimeBtn').addEventListener('click', () => {
+          if (state.muted) { state.muted = false; saveState(); renderI18nStatic(); if (window.lucide) window.lucide.createIcons(); }
+          bellAudioUnlocked = true;
+          playChime(false);
+          showToast(state.lang === 'zh' ? '🔔 測試茶鐘（請確認手機媒體音量已開啟）' : '🔔 Test bell played (check phone Media volume)');
+        });
         document.getElementById('muteToggleBtn').addEventListener('click', () => {
           state.muted = !state.muted; saveState(); renderI18nStatic();
           if (window.lucide) window.lucide.createIcons();
@@ -5456,9 +5632,12 @@
           const tea = getTeaById(state.selectedTeaId);
           const rec = computePersonalizedRecipe(tea, getVesselById(state.selectedVesselId), state.selectedMethod);
           const cur = rec.timerSteps[ui.steepIndex];
+          const extraOver = ui.overtimeSec || 0;
+          const actualSec = extraOver > 0
+            ? (ui.totalSec + extraOver)
+            : ((ui.elapsedSec >= 3 && ui.remainingSec > 0) ? ui.elapsedSec : ui.totalSec);
           stopTimer();
           if (cur && !cur.isRinse) {
-            const actualSec = (ui.elapsedSec >= 3 && ui.remainingSec > 0) ? ui.elapsedSec : ui.totalSec;
             const mult = Math.max(0.4, Math.min(2.2, +(actualSec / Math.max(3, cur.sec)).toFixed(2)));
             ui.sessionActualMultipliers[cur.steepNum] = mult;
             getSteepDraft(String(cur.steepNum)).manualSec = actualSec;
@@ -5468,7 +5647,8 @@
             ui.extraIdleSec = 0;
             loadSteepIntoTimer(Math.min(rec.timerSteps.length - 1, ui.steepIndex + 1));
             renderBrewTab();
-            showToast(state.lang === 'zh' ? `第 ${cur.steepNum} 泡出湯完成 (${actualSec}s) — 間隔計時已啟動` : `Steep #${cur.steepNum} done (${actualSec}s) — idle gap timer started`);
+            const overNote = extraOver > 0 ? (state.lang === 'zh' ? `，含超時 +${extraOver}s` : `, +${extraOver}s overtime`) : '';
+            showToast(state.lang === 'zh' ? `第 ${cur.steepNum} 泡出湯完成 (${actualSec}s${overNote}) — 間隔計時已啟動` : `Steep #${cur.steepNum} done (${actualSec}s${overNote}) — idle gap timer started`);
           } else {
             ui.lastSteepEndMs = Date.now();
             ui.extraIdleSec = 0;
@@ -5517,19 +5697,17 @@
           renderBrewTab();
         });
 
-        document.getElementById('simIdleGapBtn').addEventListener('click', () => {
-          ui.extraIdleSec = (ui.extraIdleSec || 0) + 600;
-          if (!ui.lastSteepEndMs) ui.lastSteepEndMs = Date.now();
-          loadSteepIntoTimer(ui.steepIndex);
-          renderBrewTab();
-          showToast(state.lang === 'zh' ? '模擬壺身靜置 +10 分鐘，下一泡秒數已自動補償！' : 'Simulated +10m idle pause — timer auto-stretched for cooled pot!');
-        });
         document.getElementById('prewarmedBtn').addEventListener('click', () => {
-          ui.lastSteepEndMs = Date.now();
-          ui.extraIdleSec = 0;
+          ui.prewarmed = !ui.prewarmed;
+          if (ui.prewarmed) {
+            ui.lastSteepEndMs = Date.now();
+            ui.extraIdleSec = 0;
+          }
           loadSteepIntoTimer(ui.steepIndex);
           renderBrewTab();
-          showToast(state.lang === 'zh' ? '已重置壺溫為溫熱狀態' : 'Pot reset to pre-warmed');
+          showToast(state.lang === 'zh'
+            ? (ui.prewarmed ? '已開啟溫壺模式（壺身溫熱）' : '已關閉溫壺（改以冷壺注水計算第 1 泡補償）')
+            : (ui.prewarmed ? 'Pre-warmed ON (pot warm)' : 'Pre-warmed OFF (cold pot compensation active)'));
         });
         document.getElementById('pitcherCombineBtn').addEventListener('click', () => {
           ui.combineMode = !ui.combineMode;
@@ -6550,6 +6728,7 @@
         ui.opticalSessionAG = {};
         ui.tempOverride = null;
         ui.gramsOverride = null;
+        ui.frozenIdleMin = {};
 
         updateEndSessionBtn();
       }
@@ -7238,8 +7417,8 @@
         );
       });
 
-      // Export & Import JSON Backup
-      document.getElementById('exportDataBtn').addEventListener('click', () => {
+      // Export & Import JSON Backup (Mobile Share Sheet + delayed-revoke Safari-safe download)
+      document.getElementById('exportDataBtn').addEventListener('click', async () => {
         try {
           const payload = {
             app: 'ChaDao Studio',
@@ -7247,16 +7426,35 @@
             exportedAt: new Date().toISOString(),
             state
           };
-          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const fileName = `chadao_studio_backup_${new Date().toISOString().slice(0, 10)}.json`;
+          const jsonText = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonText], { type: 'application/json' });
+
+          // On iPhone/Android mobile browsers, use the native Share Sheet ("Save to Files", AirDrop, Drive)
+          if (typeof navigator.share === 'function' && typeof File === 'function') {
+            try {
+              const file = new File([blob], fileName, { type: 'application/json' });
+              if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: 'ChaDao Studio Backup' });
+                showToast(state.lang === 'zh' ? '已匯出 JSON 備份' : 'Exported JSON backup');
+                return;
+              }
+            } catch (shareErr) {
+              if (shareErr && shareErr.name === 'AbortError') return;
+              // Fall through to standard file download if share is unsupported
+            }
+          }
+
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `chadao_studio_backup_${new Date().toISOString().slice(0, 10)}.json`;
+          a.download = fileName;
+          a.rel = 'noopener';
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-          showToast(state.lang === 'zh' ? '已匯出完整 JSON 備份' : 'Exported JSON backup');
+          setTimeout(() => URL.revokeObjectURL(url), 15000);
+          showToast(state.lang === 'zh' ? `已下載 ${fileName}` : `Downloaded ${fileName}`);
         } catch (err) {
           showToast(state.lang === 'zh' ? '匯出失敗' : 'Export failed');
         }
