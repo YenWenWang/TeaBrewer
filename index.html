@@ -691,22 +691,48 @@
           </div>
 
           <div class="space-y-2">
-            <label class="text-xs font-semibold text-[#1F2421] block" data-i18n="water_city_label">1. Select City / Water Source</label>
-            <div id="cityGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-semibold text-[#1F2421]" data-i18n="water_city_label">1. Select City / Water Source</label>
+              <span id="waterCityCountBadge" class="text-[11px] font-medium text-[#5C635E]"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="waterCitySearch" type="search" placeholder="Search cities — e.g., New Haven, Boston, Taipei, Kyoto, Paris..." class="flex-1 min-w-[200px] px-3.5 py-2 text-xs rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] focus:bg-white focus:outline-none focus:border-[#2F5D50]" />
+              <button type="button" id="fetchWaterDatasetBtn" class="px-3 py-2 rounded-xl bg-[#2F5D50] hover:bg-[#254B40] text-white text-[11px] font-semibold transition shrink-0">⬇ Fetch US Dataset</button>
+              <label for="uploadWaterDatasetInput" class="px-2.5 py-2 rounded-xl border border-[#E5DEC9] bg-white hover:border-[#2F5D50] text-[11px] font-medium text-[#1F2421] cursor-pointer transition shrink-0" title="Load TapWaterData CSV or JSON">Load CSV/JSON</label>
+              <input id="uploadWaterDatasetInput" type="file" accept=".json,.csv,application/json,text/csv" class="hidden" />
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C635E]">
+              <span id="waterDatasetStatus">Built-in: 59 curated global cities · Tap "Fetch US Dataset" for TapWaterData (15,183 US cities, CC BY 4.0)</span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                <input id="waterPop100kToggle" type="checkbox" checked class="rounded border-[#E5DEC9] text-[#2F5D50]" />
+                <span id="waterPop100kLbl">Pop ≥ 100k only</span>
+              </label>
+            </div>
+            <div id="cityGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
           </div>
 
-          <div id="customWaterPanel" class="hidden rounded-xl bg-[#FAF8F4] border border-[#E5DEC9] p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="text-xs font-medium text-[#1F2421] block mb-1">TDS (ppm)</label>
-              <input id="customTdsInput" type="number" min="5" max="600" value="80" class="w-full px-3 py-1.5 text-sm rounded-lg border border-[#E5DEC9] bg-white" />
+          <div id="customWaterPanel" class="hidden rounded-xl bg-[#FAF8F4] border border-[#E5DEC9] p-3.5 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div class="sm:col-span-1">
+                <label class="text-xs font-medium text-[#1F2421] block mb-1" id="customCityNameLbl">City Name</label>
+                <input id="customCityNameInput" type="text" placeholder="e.g., Ann Arbor" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-[#E5DEC9] bg-white" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[#1F2421] block mb-1">TDS (ppm)</label>
+                <input id="customTdsInput" type="number" min="5" max="800" value="80" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-[#E5DEC9] bg-white" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[#1F2421] block mb-1" data-i18n="water_hardness_label">Hardness (mg/L CaCO₃)</label>
+                <input id="customHardnessInput" type="number" min="0" max="600" value="50" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-[#E5DEC9] bg-white" />
+              </div>
+              <div>
+                <label class="text-xs font-medium text-[#1F2421] block mb-1">pH</label>
+                <input id="customPhInput" type="number" min="5.5" max="9.5" step="0.1" value="7.2" class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-[#E5DEC9] bg-white" />
+              </div>
             </div>
-            <div>
-              <label class="text-xs font-medium text-[#1F2421] block mb-1" data-i18n="water_hardness_label">Hardness (mg/L CaCO₃)</label>
-              <input id="customHardnessInput" type="number" min="0" max="500" value="50" class="w-full px-3 py-1.5 text-sm rounded-lg border border-[#E5DEC9] bg-white" />
-            </div>
-            <div>
-              <label class="text-xs font-medium text-[#1F2421] block mb-1">pH</label>
-              <input id="customPhInput" type="number" min="5.5" max="9.5" step="0.1" value="7.2" class="w-full px-3 py-1.5 text-sm rounded-lg border border-[#E5DEC9] bg-white" />
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <a id="customCityCcrLink" href="https://www.google.com/search?q=municipal+water+quality+report+hardness+TDS+pH" target="_blank" rel="noopener" class="text-[11px] font-medium text-[#2F5D50] hover:underline">🔎 Look up local CCR report on Google ↗</a>
+              <button type="button" id="saveCustomCityBtn" class="px-3 py-1.5 rounded-lg bg-[#2F5D50] hover:bg-[#254B40] text-white text-xs font-semibold transition">Save City to List</button>
             </div>
           </div>
 
@@ -2265,16 +2291,201 @@
       // 5. TOOL-GROUNDED MUNICIPAL WATER PROFILES & FILTER TRANSFORMS
       // =========================================================================
       const WATER_CITIES = [
-        { id: 'nyc', nameEn: 'New York City', nameZh: '紐約市', sourceEn: 'NYC DEP 2025 Report (Catskill/Delaware)', sourceZh: '紐約市環保局 2025 報告（Catskill/Delaware）', tds: 77, hardness: 32, ph: 7.3, chlorine: 0.6 },
-        { id: 'taipei', nameEn: 'Taipei', nameZh: '台北市', sourceEn: 'Taipei Water Dept. (Feitsui / Xindian)', sourceZh: '臺北自來水事業處（翡翠水庫／新店溪）', tds: 61, hardness: 33, ph: 7.2, chlorine: 0.5 },
-        { id: 'seattle', nameEn: 'Seattle', nameZh: '西雅圖', sourceEn: 'Seattle Public Utilities (Cedar / Tolt River)', sourceZh: '西雅圖公用事業局（Cedar / Tolt 流域）', tds: 41, hardness: 26, ph: 7.8, chlorine: 0.5 },
-        { id: 'sf', nameEn: 'San Francisco', nameZh: '舊金山', sourceEn: 'SFPUC (Hetch Hetchy Reservoir)', sourceZh: '舊金山公用事業委員會（Hetch Hetchy）', tds: 40, hardness: 62, ph: 8.7, chlorine: 0.6 },
-        { id: 'tokyo', nameEn: 'Tokyo', nameZh: '東京', sourceEn: 'Tokyo Bureau of Waterworks', sourceZh: '東京都水道局平均水質', tds: 150, hardness: 65, ph: 7.4, chlorine: 0.5 },
-        { id: 'la', nameEn: 'Los Angeles', nameZh: '洛杉磯', sourceEn: 'LADWP Utility Annual Average', sourceZh: '洛杉磯水電局年度平均（LADWP）', tds: 167, hardness: 130, ph: 7.7, chlorine: 0.7 },
-        { id: 'london', nameEn: 'London', nameZh: '倫敦', sourceEn: 'Thames Water 2025 Mean', sourceZh: '泰晤士水務 2025 均值（Thames Water）', tds: 242, hardness: 266, ph: 7.6, chlorine: 0.5 },
-        { id: 'spring', nameEn: 'Bottled Mountain Spring', nameZh: '瓶裝山泉水（通用軟水）', sourceEn: 'Typical low-mineral spring water preset', sourceZh: '典型低礦物質山泉水預設值', tds: 45, hardness: 28, ph: 7.1, chlorine: 0.0 },
-        { id: 'custom', nameEn: 'Custom / Manual TDS Meter', nameZh: '手動輸入（TDS 筆／自訂）', sourceEn: 'User-entered water chemistry', sourceZh: '使用者自訂水質數值', tds: 80, hardness: 50, ph: 7.2, chlorine: 0.3 }
+        // United States (>100,000 pop)
+        { id: 'new_haven', nameEn: 'New Haven, CT', nameZh: '紐哈芬 (New Haven, CT)', region: 'US', sourceEn: 'South Central CT Regional Water Authority (RWA)', sourceZh: '康州中南區水務局 (RWA)', tds: 50, hardness: 32, ph: 7.1, chlorine: 0.5 },
+        { id: 'nyc', nameEn: 'New York City, NY', nameZh: '紐約市 (New York, NY)', region: 'US', sourceEn: 'NYC DEP 2025 Report (Catskill/Delaware)', sourceZh: '紐約市環保局 (Catskill/Delaware)', tds: 77, hardness: 32, ph: 7.3, chlorine: 0.6 },
+        { id: 'boston', nameEn: 'Boston / Cambridge, MA', nameZh: '波士頓／劍橋 (Boston, MA)', region: 'US', sourceEn: 'MWRA (Quabbin / Wachusett Reservoirs)', sourceZh: '麻州水資源局 (MWRA)', tds: 48, hardness: 14, ph: 9.2, chlorine: 0.6 },
+        { id: 'providence', nameEn: 'Providence, RI', nameZh: '普羅維登斯 (Providence, RI)', region: 'US', sourceEn: 'Providence Water (Scituate Reservoir)', sourceZh: '羅德島普羅維登斯水務', tds: 58, hardness: 18, ph: 9.6, chlorine: 0.5 },
+        { id: 'hartford', nameEn: 'Hartford, CT', nameZh: '哈特福 (Hartford, CT)', region: 'US', sourceEn: 'MDC Hartford (Nepaug / Barkhamsted)', sourceZh: '哈特福大都會水務 (MDC)', tds: 52, hardness: 22, ph: 7.5, chlorine: 0.5 },
+        { id: 'philly', nameEn: 'Philadelphia, PA', nameZh: '費城 (Philadelphia, PA)', region: 'US', sourceEn: 'Philadelphia Water Dept. (Delaware / Schuylkill)', sourceZh: '費城水務局', tds: 215, hardness: 120, ph: 7.3, chlorine: 0.8 },
+        { id: 'dc', nameEn: 'Washington, DC', nameZh: '華盛頓特區 (Washington, DC)', region: 'US', sourceEn: 'DC Water (Potomac River)', sourceZh: '華盛頓特區水務 (Potomac)', tds: 190, hardness: 125, ph: 7.7, chlorine: 0.8 },
+        { id: 'baltimore', nameEn: 'Baltimore, MD', nameZh: '巴爾的摩 (Baltimore, MD)', region: 'US', sourceEn: 'Baltimore DPW (Loch Raven / Liberty)', sourceZh: '巴爾的摩水務局', tds: 145, hardness: 78, ph: 7.4, chlorine: 0.7 },
+        { id: 'atlanta', nameEn: 'Atlanta, GA', nameZh: '亞特蘭大 (Atlanta, GA)', region: 'US', sourceEn: 'Atlanta Watershed (Chattahoochee River)', sourceZh: '亞特蘭大水務', tds: 65, hardness: 28, ph: 7.3, chlorine: 0.7 },
+        { id: 'miami', nameEn: 'Miami, FL', nameZh: '邁阿密 (Miami, FL)', region: 'US', sourceEn: 'Miami-Dade WASD (Biscayne Aquifer)', sourceZh: '邁阿密戴德水務', tds: 265, hardness: 145, ph: 8.6, chlorine: 0.8 },
+        { id: 'chicago', nameEn: 'Chicago, IL', nameZh: '芝加哥 (Chicago, IL)', region: 'US', sourceEn: 'Chicago Dept. of Water Mgmt (Lake Michigan)', sourceZh: '芝加哥水務局（密西根湖）', tds: 155, hardness: 138, ph: 7.7, chlorine: 0.7 },
+        { id: 'minneapolis', nameEn: 'Minneapolis, MN', nameZh: '明尼阿波利斯 (Minneapolis, MN)', region: 'US', sourceEn: 'Minneapolis Water (Mississippi, lime-softened)', sourceZh: '明尼阿波利斯水務', tds: 185, hardness: 75, ph: 8.9, chlorine: 0.8 },
+        { id: 'denver', nameEn: 'Denver, CO', nameZh: '丹佛 (Denver, CO)', region: 'US', sourceEn: 'Denver Water (South Platte / Moffat)', sourceZh: '丹佛水務局', tds: 175, hardness: 112, ph: 7.8, chlorine: 0.7 },
+        { id: 'austin', nameEn: 'Austin, TX', nameZh: '奧斯汀 (Austin, TX)', region: 'US', sourceEn: 'Austin Water (Colorado River, softened)', sourceZh: '奧斯汀水務局', tds: 245, hardness: 105, ph: 9.5, chlorine: 0.8 },
+        { id: 'houston', nameEn: 'Houston, TX', nameZh: '休士頓 (Houston, TX)', region: 'US', sourceEn: 'Houston Public Works (Trinity / San Jacinto)', sourceZh: '休士頓水務局', tds: 260, hardness: 118, ph: 7.7, chlorine: 0.8 },
+        { id: 'dallas', nameEn: 'Dallas, TX', nameZh: '達拉斯 (Dallas, TX)', region: 'US', sourceEn: 'Dallas Water Utilities', sourceZh: '達拉斯水務局', tds: 255, hardness: 130, ph: 8.0, chlorine: 0.8 },
+        { id: 'phoenix', nameEn: 'Phoenix, AZ', nameZh: '鳳凰城 (Phoenix, AZ)', region: 'US', sourceEn: 'Phoenix Water Services (SRP / CAP)', sourceZh: '鳳凰城水務局', tds: 495, hardness: 255, ph: 7.6, chlorine: 0.8 },
+        { id: 'seattle', nameEn: 'Seattle, WA', nameZh: '西雅圖 (Seattle, WA)', region: 'US', sourceEn: 'Seattle Public Utilities (Cedar / Tolt River)', sourceZh: '西雅圖公用事業局', tds: 41, hardness: 26, ph: 7.8, chlorine: 0.5 },
+        { id: 'portland', nameEn: 'Portland, OR', nameZh: '波特蘭 (Portland, OR)', region: 'US', sourceEn: 'Portland Water Bureau (Bull Run Watershed)', sourceZh: '波特蘭水務局 (Bull Run)', tds: 32, hardness: 12, ph: 8.2, chlorine: 0.5 },
+        { id: 'sf', nameEn: 'San Francisco, CA', nameZh: '舊金山 (San Francisco, CA)', region: 'US', sourceEn: 'SFPUC (Hetch Hetchy Reservoir)', sourceZh: '舊金山公用事業委員會', tds: 40, hardness: 62, ph: 8.7, chlorine: 0.6 },
+        { id: 'san_jose', nameEn: 'San Jose, CA', nameZh: '聖荷西 (San Jose, CA)', region: 'US', sourceEn: 'San Jose Water (Groundwater / Imported)', sourceZh: '聖荷西水務', tds: 310, hardness: 195, ph: 7.6, chlorine: 0.7 },
+        { id: 'la', nameEn: 'Los Angeles, CA', nameZh: '洛杉磯 (Los Angeles, CA)', region: 'US', sourceEn: 'LADWP Utility Annual Average', sourceZh: '洛杉磯水電局 (LADWP)', tds: 167, hardness: 130, ph: 7.7, chlorine: 0.7 },
+        { id: 'san_diego', nameEn: 'San Diego, CA', nameZh: '聖地牙哥 (San Diego, CA)', region: 'US', sourceEn: 'San Diego Public Utilities (Colorado / State)', sourceZh: '聖地牙哥水務', tds: 465, hardness: 248, ph: 8.0, chlorine: 0.8 },
+        { id: 'honolulu', nameEn: 'Honolulu, HI', nameZh: '檀香山 (Honolulu, HI)', region: 'US', sourceEn: 'Honolulu Board of Water Supply (Volcanic Aquifer)', sourceZh: '檀香山水務局', tds: 210, hardness: 75, ph: 7.8, chlorine: 0.4 },
+        // Canada (>100,000 pop)
+        { id: 'toronto', nameEn: 'Toronto, ON', nameZh: '多倫多 (Toronto)', region: 'Canada', sourceEn: 'Toronto Water (Lake Ontario)', sourceZh: '多倫多水務（安大略湖）', tds: 165, hardness: 122, ph: 7.5, chlorine: 0.6 },
+        { id: 'vancouver', nameEn: 'Vancouver, BC', nameZh: '溫哥華 (Vancouver)', region: 'Canada', sourceEn: 'Metro Vancouver (Capilano / Seymour)', sourceZh: '大溫哥華水務（極軟水）', tds: 22, hardness: 12, ph: 7.7, chlorine: 0.4 },
+        { id: 'montreal', nameEn: 'Montreal, QC', nameZh: '蒙特婁 (Montreal)', region: 'Canada', sourceEn: 'Ville de Montréal (St. Lawrence River)', sourceZh: '蒙特婁水務', tds: 160, hardness: 118, ph: 7.7, chlorine: 0.5 },
+        // Taiwan (>100,000 pop)
+        { id: 'taipei', nameEn: 'Taipei', nameZh: '台北市', region: 'Taiwan', sourceEn: 'Taipei Water Dept. (Feitsui / Xindian)', sourceZh: '臺北自來水事業處（翡翠水庫）', tds: 61, hardness: 33, ph: 7.2, chlorine: 0.5 },
+        { id: 'new_taipei', nameEn: 'New Taipei', nameZh: '新北市', region: 'Taiwan', sourceEn: 'TWC / Taipei Water (Shihmen / Feitsui)', sourceZh: '台水／北水（石門／翡翠）', tds: 95, hardness: 62, ph: 7.3, chlorine: 0.5 },
+        { id: 'taoyuan', nameEn: 'Taoyuan', nameZh: '桃園市', region: 'Taiwan', sourceEn: 'Taiwan Water Corp. (Shihmen Reservoir)', sourceZh: '台灣自來水公司（石門水庫）', tds: 135, hardness: 88, ph: 7.5, chlorine: 0.5 },
+        { id: 'hsinchu', nameEn: 'Hsinchu', nameZh: '新竹市', region: 'Taiwan', sourceEn: 'Taiwan Water Corp. (Baoshan / Touqian)', sourceZh: '台灣自來水公司（寶山／頭前溪）', tds: 155, hardness: 105, ph: 7.4, chlorine: 0.5 },
+        { id: 'taichung', nameEn: 'Taichung', nameZh: '台中市', region: 'Taiwan', sourceEn: 'Taiwan Water Corp. (Liyutan / Dajia River)', sourceZh: '台灣自來水公司（鯉魚潭／大甲溪）', tds: 168, hardness: 115, ph: 7.5, chlorine: 0.5 },
+        { id: 'tainan', nameEn: 'Tainan', nameZh: '台南市', region: 'Taiwan', sourceEn: 'Taiwan Water Corp. (Nanhua / Zengwen)', sourceZh: '台灣自來水公司（南化／曾文水庫）', tds: 195, hardness: 138, ph: 7.6, chlorine: 0.6 },
+        { id: 'kaohsiung', nameEn: 'Kaohsiung', nameZh: '高雄市', region: 'Taiwan', sourceEn: 'Taiwan Water Corp. (Gaoping River, softened)', sourceZh: '台灣自來水公司（高屏溪／澄清湖）', tds: 240, hardness: 145, ph: 7.5, chlorine: 0.6 },
+        // East & Southeast Asia (>100,000 pop)
+        { id: 'tokyo', nameEn: 'Tokyo', nameZh: '東京 (Tokyo)', region: 'Japan', sourceEn: 'Tokyo Bureau of Waterworks', sourceZh: '東京都水道局平均水質', tds: 150, hardness: 65, ph: 7.4, chlorine: 0.5 },
+        { id: 'yokohama', nameEn: 'Yokohama', nameZh: '橫濱 (Yokohama)', region: 'Japan', sourceEn: 'Yokohama Waterworks Bureau (Sagami)', sourceZh: '橫濱市水道局', tds: 120, hardness: 58, ph: 7.4, chlorine: 0.4 },
+        { id: 'kyoto', nameEn: 'Kyoto', nameZh: '京都 (Kyoto)', region: 'Japan', sourceEn: 'Kyoto City Waterworks (Lake Biwa)', sourceZh: '京都市上下水道局（琵琶湖）', tds: 85, hardness: 44, ph: 7.3, chlorine: 0.4 },
+        { id: 'osaka', nameEn: 'Osaka', nameZh: '大阪 (Osaka)', region: 'Japan', sourceEn: 'Osaka Municipal Waterworks (Yodo River)', sourceZh: '大阪市水道局（淀川）', tds: 98, hardness: 47, ph: 7.4, chlorine: 0.4 },
+        { id: 'sapporo', nameEn: 'Sapporo', nameZh: '札幌 (Sapporo)', region: 'Japan', sourceEn: 'Sapporo Waterworks (Toyohira River)', sourceZh: '札幌市水道局', tds: 72, hardness: 28, ph: 7.2, chlorine: 0.4 },
+        { id: 'fukuoka', nameEn: 'Fukuoka', nameZh: '福岡 (Fukuoka)', region: 'Japan', sourceEn: 'Fukuoka City Waterworks', sourceZh: '福岡市水道局', tds: 105, hardness: 48, ph: 7.3, chlorine: 0.4 },
+        { id: 'seoul', nameEn: 'Seoul', nameZh: '首爾 (Seoul)', region: 'Korea', sourceEn: 'Seoul Arisu (Han River)', sourceZh: '首爾 Arisu（漢江）', tds: 115, hardness: 64, ph: 7.2, chlorine: 0.5 },
+        { id: 'busan', nameEn: 'Busan', nameZh: '釜山 (Busan)', region: 'Korea', sourceEn: 'Busan Water Authority (Nakdong River)', sourceZh: '釜山水務（洛東江）', tds: 165, hardness: 92, ph: 7.3, chlorine: 0.5 },
+        { id: 'hong_kong', nameEn: 'Hong Kong', nameZh: '香港 (Hong Kong)', region: 'Asia', sourceEn: 'Hong Kong WSD (Dongjiang / Reservoirs)', sourceZh: '香港水務署（東江水／水塘）', tds: 82, hardness: 42, ph: 8.1, chlorine: 0.6 },
+        { id: 'singapore', nameEn: 'Singapore', nameZh: '新加坡 (Singapore)', region: 'Asia', sourceEn: 'PUB Singapore (Moderate Soft)', sourceZh: '新加坡公用事業局 (PUB)', tds: 125, hardness: 58, ph: 7.7, chlorine: 0.6 },
+        { id: 'shanghai', nameEn: 'Shanghai', nameZh: '上海 (Shanghai)', region: 'China', sourceEn: 'Shanghai Water (Qingcaosha / Yangtze)', sourceZh: '上海自來水（青草沙水庫）', tds: 185, hardness: 125, ph: 7.5, chlorine: 0.5 },
+        { id: 'beijing', nameEn: 'Beijing', nameZh: '北京 (Beijing)', region: 'China', sourceEn: 'Beijing Waterworks (South-to-North / Local)', sourceZh: '北京自來水（南水北調）', tds: 270, hardness: 185, ph: 7.6, chlorine: 0.5 },
+        { id: 'hangzhou', nameEn: 'Hangzhou', nameZh: '杭州 (Hangzhou)', region: 'China', sourceEn: 'Hangzhou Water (Qiandao Lake / Qiantang)', sourceZh: '杭州水務（千島湖／錢塘江）', tds: 95, hardness: 56, ph: 7.3, chlorine: 0.4 },
+        { id: 'guangzhou', nameEn: 'Guangzhou', nameZh: '廣州 (Guangzhou)', region: 'China', sourceEn: 'Guangzhou Water (Xijiang / Beijiang)', sourceZh: '廣州自來水（西江／北江）', tds: 140, hardness: 95, ph: 7.4, chlorine: 0.5 },
+        { id: 'shenzhen', nameEn: 'Shenzhen', nameZh: '深圳 (Shenzhen)', region: 'China', sourceEn: 'Shenzhen Water (Dongjiang)', sourceZh: '深圳水務（東江水）', tds: 88, hardness: 44, ph: 7.4, chlorine: 0.5 },
+        { id: 'chengdu', nameEn: 'Chengdu', nameZh: '成都 (Chengdu)', region: 'China', sourceEn: 'Chengdu Water (Minjiang River)', sourceZh: '成都自來水（岷江）', tds: 190, hardness: 140, ph: 7.6, chlorine: 0.5 },
+        // Europe & Oceania (>100,000 pop)
+        { id: 'london', nameEn: 'London, UK', nameZh: '倫敦 (London)', region: 'Europe', sourceEn: 'Thames Water 2025 Mean (Chalk Aquifer)', sourceZh: '泰晤士水務 (Thames Water)', tds: 242, hardness: 266, ph: 7.6, chlorine: 0.5 },
+        { id: 'paris', nameEn: 'Paris, France', nameZh: '巴黎 (Paris)', region: 'Europe', sourceEn: 'Eau de Paris (Seine / Limestone Springs)', sourceZh: '巴黎水務 (Eau de Paris)', tds: 310, hardness: 255, ph: 7.5, chlorine: 0.4 },
+        { id: 'berlin', nameEn: 'Berlin, Germany', nameZh: '柏林 (Berlin)', region: 'Europe', sourceEn: 'Berliner Wasserbetriebe (Groundwater)', sourceZh: '柏林水務 (極硬水)', tds: 410, hardness: 290, ph: 7.4, chlorine: 0.1 },
+        { id: 'munich', nameEn: 'Munich, Germany', nameZh: '慕尼黑 (Munich)', region: 'Europe', sourceEn: 'SWM Munich (Alpine Springs)', sourceZh: '慕尼黑水務（阿爾卑斯泉水）', tds: 325, hardness: 280, ph: 7.5, chlorine: 0.0 },
+        { id: 'amsterdam', nameEn: 'Amsterdam, NL', nameZh: '阿姆斯特丹 (Amsterdam)', region: 'Europe', sourceEn: 'Waternet (Dune-filtered, softened)', sourceZh: '阿姆斯特丹水務 (Waternet)', tds: 245, hardness: 140, ph: 8.0, chlorine: 0.0 },
+        { id: 'zurich', nameEn: 'Zurich, CH', nameZh: '蘇黎世 (Zurich)', region: 'Europe', sourceEn: 'WVZ Zurich (Lake Zurich)', sourceZh: '蘇黎世水務（蘇黎世湖）', tds: 205, hardness: 165, ph: 7.7, chlorine: 0.0 },
+        { id: 'sydney', nameEn: 'Sydney, AU', nameZh: '雪梨 (Sydney)', region: 'Oceania', sourceEn: 'Sydney Water (Warragamba Dam)', sourceZh: '雪梨水務 (Warragamba)', tds: 95, hardness: 48, ph: 7.8, chlorine: 0.6 },
+        { id: 'melbourne', nameEn: 'Melbourne, AU', nameZh: '墨爾本 (Melbourne)', region: 'Oceania', sourceEn: 'Melbourne Water (Yarra Ranges — Very Soft)', sourceZh: '墨爾本水務（極軟水）', tds: 45, hardness: 18, ph: 7.2, chlorine: 0.5 },
+        { id: 'auckland', nameEn: 'Auckland, NZ', nameZh: '奧克蘭 (Auckland)', region: 'Oceania', sourceEn: 'Watercare Auckland (Waitākere / Hunua)', sourceZh: '奧克蘭水務 (Watercare)', tds: 85, hardness: 38, ph: 7.5, chlorine: 0.5 },
+        // Presets
+        { id: 'spring', nameEn: 'Bottled Mountain Spring', nameZh: '瓶裝山泉水（通用軟水）', region: 'Preset', sourceEn: 'Typical low-mineral spring water preset', sourceZh: '典型低礦物質山泉水預設值', tds: 45, hardness: 28, ph: 7.1, chlorine: 0.0 },
+        { id: 'custom', nameEn: 'Custom / Manual TDS Meter', nameZh: '手動輸入（自訂城市／TDS 筆）', region: 'Custom', sourceEn: 'Enter or save any city water report', sourceZh: '手動輸入或儲存任何城市水質報告', tds: 80, hardness: 50, ph: 7.2, chlorine: 0.3 }
       ];
+      let liveFetchedWaterCities = []; // In-memory full dataset (up to 15,183 US cities from TapWaterData CC BY 4.0)
+      function getAllWaterCities() {
+        const base = WATER_CITIES.filter(c => c.id !== 'custom');
+        const userSaved = (state.water && Array.isArray(state.water.customCities)) ? state.water.customCities : [];
+        const ext = liveFetchedWaterCities.length
+          ? liveFetchedWaterCities
+          : ((state.water && Array.isArray(state.water.cachedExtCities)) ? state.water.cachedExtCities : []);
+        const seen = new Set(base.map(c => c.nameEn.toLowerCase()));
+        const dedupExt = ext.filter(c => !seen.has(c.nameEn.toLowerCase()));
+        return [...base, ...userSaved, ...dedupExt, WATER_CITIES[WATER_CITIES.length - 1]];
+      }
+
+      function parseTapWaterDataPayload(rawText, isCsv) {
+        const rows = [];
+        if (isCsv) {
+          const lines = rawText.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#'));
+          if (lines.length < 2) return rows;
+          const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+          const idxOf = k => headers.indexOf(k);
+          const iCity = idxOf('city'), iSt = idxOf('stateCode'), iPop = idxOf('population'), iHard = idxOf('hardness_mg_l'), iTier = idxOf('tier'), iSrc = idxOf('source'), iDate = idxOf('sourceDate'), iSlug = idxOf('slug');
+          for (let i = 1; i < lines.length; i++) {
+            const cols = [];
+            let cur = '', inQ = false;
+            for (let ci = 0; ci < lines[i].length; ci++) {
+              const ch = lines[i][ci];
+              if (ch === '"') { inQ = !inQ; }
+              else if (ch === ',' && !inQ) { cols.push(cur); cur = ''; }
+              else { cur += ch; }
+            }
+            cols.push(cur);
+            const clean = idx => (idx >= 0 && cols[idx] != null) ? cols[idx].trim().replace(/^"|"$/g, '') : '';
+            const hard = Number(clean(iHard));
+            const city = clean(iCity);
+            const st = clean(iSt);
+            if (!city || !Number.isFinite(hard) || hard <= 0) continue;
+            const pop = Number(clean(iPop)) || 0;
+            const tier = clean(iTier) || 'T1';
+            const src = clean(iSrc) || 'TapWaterData CC BY 4.0';
+            const dt = clean(iDate);
+            rows.push({
+              id: 'twd_' + (clean(iSlug) || `${st}_${city}`).replace(/[^a-z0-9_]/gi, '_').toLowerCase(),
+              nameEn: st ? `${city}, ${st}` : city,
+              nameZh: st ? `${city}, ${st}` : city,
+              region: st ? `US-${st}` : 'US',
+              population: pop,
+              hardness: Math.round(hard),
+              tds: Math.round(hard * 1.45), // Estimated from hardness when TDS not reported
+              ph: 7.5,
+              chlorine: 0.6,
+              tier,
+              sourceEn: `${src}${dt ? ` (${dt})` : ''} [${tier} · TapWaterData CC BY 4.0]`,
+              sourceZh: `${src}${dt ? ` (${dt})` : ''} [${tier} · TapWaterData CC BY 4.0]`,
+              isExt: true
+            });
+          }
+        } else {
+          const parsed = JSON.parse(rawText);
+          const arr = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.cities) ? parsed.cities : (Array.isArray(parsed.data) ? parsed.data : []));
+          arr.forEach(r => {
+            const hard = Number(r.hardness_mg_l != null ? r.hardness_mg_l : r.hardness);
+            const city = r.city || r.nameEn;
+            const st = r.stateCode || '';
+            if (!city || !Number.isFinite(hard) || hard <= 0) return;
+            const pop = Number(r.population) || 0;
+            const tier = r.tier || 'T1';
+            const src = r.source || 'TapWaterData CC BY 4.0';
+            const dt = r.sourceDate || '';
+            rows.push({
+              id: 'twd_' + String(r.slug || `${st}_${city}`).replace(/[^a-z0-9_]/gi, '_').toLowerCase(),
+              nameEn: st ? `${city}, ${st}` : city,
+              nameZh: st ? `${city}, ${st}` : city,
+              region: st ? `US-${st}` : 'US',
+              population: pop,
+              hardness: Math.round(hard),
+              tds: r.tds ? Math.round(Number(r.tds)) : Math.round(hard * 1.45),
+              ph: r.ph ? Number(r.ph) : 7.5,
+              chlorine: 0.6,
+              tier,
+              sourceEn: `${src}${dt ? ` (${dt})` : ''} [${tier} · TapWaterData CC BY 4.0]`,
+              sourceZh: `${src}${dt ? ` (${dt})` : ''} [${tier} · TapWaterData CC BY 4.0]`,
+              isExt: true
+            });
+          });
+        }
+        return rows;
+      }
+
+      async function fetchExternalWaterDataset(silent = false) {
+        const statusEl = document.getElementById('waterDatasetStatus');
+        if (!silent && statusEl) {
+          statusEl.textContent = state.lang === 'zh' ? '正在抓取 TapWaterData 美國城市水質資料集…' : 'Fetching TapWaterData US water dataset...';
+        }
+        // Try same-origin repo file first (zero CORS issues on GitHub Pages!), then live TapWaterData endpoints
+        const candidates = [
+          { url: './water-hardness.json', csv: false },
+          { url: './water-hardness.csv', csv: true },
+          { url: 'https://www.tapwaterdata.com/data/water-hardness.json', csv: false },
+          { url: 'https://www.tapwaterdata.com/water-hardness.json', csv: false },
+          { url: 'https://www.tapwaterdata.com/data/water-hardness.csv', csv: true }
+        ];
+        for (const c of candidates) {
+          try {
+            const resp = await fetch(c.url, { mode: 'cors' });
+            if (!resp.ok) continue;
+            const txt = await resp.text();
+            const rows = parseTapWaterDataPayload(txt, c.csv);
+            if (rows.length > 0) {
+              liveFetchedWaterCities = rows;
+              // Persist the >=100k population subset cleanly in localStorage so it survives reloads without hitting 5MB cap!
+              state.water.cachedExtCities = rows.filter(r => (r.population || 0) >= 100000);
+              saveState();
+              renderWaterTab();
+              if (!silent) showToast(state.lang === 'zh' ? `已成功載入 ${rows.length.toLocaleString()} 座美國城市水質資料！` : `Loaded ${rows.length.toLocaleString()} US cities from TapWaterData!`);
+              return true;
+            }
+          } catch (e) {}
+        }
+        if (!silent) {
+          if (statusEl) {
+            statusEl.innerHTML = state.lang === 'zh'
+              ? '跨網域 CORS 限制無法直接抓取 — 請從 <a href="https://www.tapwaterdata.com/water-hardness/dataset" target="_blank" rel="noopener" class="underline text-[#2F5D50] font-semibold">TapWaterData ↗</a> 下載 CSV/JSON，點右側「Load CSV/JSON」匯入或放到您的 GitHub repo 根目錄。'
+              : 'Direct fetch blocked by remote CORS — download CSV/JSON from <a href="https://www.tapwaterdata.com/water-hardness/dataset" target="_blank" rel="noopener" class="underline text-[#2F5D50] font-semibold">TapWaterData ↗</a> and click "Load CSV/JSON" (or drop water-hardness.json into your GitHub repo).';
+          }
+          showToast(state.lang === 'zh' ? '遠端站點阻擋 CORS，請下載後點 Load CSV/JSON 或放入 Repo' : 'Remote CORS blocked direct fetch — use Load CSV/JSON or add water-hardness.json to repo', 'amber');
+        }
+        return false;
+      }
 
       const WATER_FILTERS = [
         { id: 'unfiltered', nameEn: 'Unfiltered Tap', nameZh: '未過濾自來水', descEn: 'Raw municipal chemistry; chlorine can mute delicate florals', descZh: '原始自來水質；餘氯可能壓抑花香與蜜香', tdsFactor: 1.0, hardFactor: 1.0, removesChlorine: false },
@@ -2779,7 +2990,8 @@
       function sigmoid(z) { return 1 / (1 + Math.exp(-z)); }
 
       function getEffectiveWater() {
-        const city = WATER_CITIES.find(c => c.id === state.water.cityId) || WATER_CITIES[0];
+        const allCities = getAllWaterCities();
+        const city = allCities.find(c => c.id === state.water.cityId) || allCities[0];
         const filter = WATER_FILTERS.find(f => f.id === state.water.filterId) || WATER_FILTERS[1];
 
         const rawTds = city.id === 'custom' ? Number(state.water.customTds) || 80 : city.tds;
@@ -5129,16 +5341,63 @@
       function renderWaterTab() {
         const dict = I18N[state.lang];
 
-        document.getElementById('cityGrid').innerHTML = WATER_CITIES.map(c => {
+        const allCities = getAllWaterCities();
+        const pop100kOnly = document.getElementById('waterPop100kToggle') ? document.getElementById('waterPop100kToggle').checked : true;
+        const popFiltered = allCities.filter(c => !c.isExt || !pop100kOnly || (c.population || 0) >= 100000);
+        const q = (ui.waterSearch || '').trim().toLowerCase();
+        const filteredAll = q
+          ? popFiltered.filter(c => c.id === 'custom' || `${c.nameEn} ${c.nameZh} ${c.region || ''} ${c.sourceEn || ''}`.toLowerCase().includes(q))
+          : popFiltered;
+        // Keep DOM fast even with 15,183 loaded cities: render top 80 matches + Custom
+        const nonCustomMatches = filteredAll.filter(c => c.id !== 'custom');
+        const filteredCities = [...nonCustomMatches.slice(0, 80), ...filteredAll.filter(c => c.id === 'custom')];
+
+        const extCnt = liveFetchedWaterCities.length || ((state.water && state.water.cachedExtCities) ? state.water.cachedExtCities.length : 0);
+        const statusEl = document.getElementById('waterDatasetStatus');
+        if (statusEl && extCnt > 0) {
+          statusEl.textContent = state.lang === 'zh'
+            ? `已載入 ${extCnt.toLocaleString()} 座美國城市（TapWaterData CC BY 4.0）＋ 59 座精選全球城市`
+            : `Loaded ${extCnt.toLocaleString()} US cities (TapWaterData CC BY 4.0) + 59 curated global cities`;
+        }
+        const cntBadge = document.getElementById('waterCityCountBadge');
+        if (cntBadge) {
+          cntBadge.textContent = state.lang === 'zh'
+            ? `符合 ${nonCustomMatches.length.toLocaleString()} 個城市${nonCustomMatches.length > 80 ? '（顯示前 80 筆，請輸入關鍵字篩選）' : ''}`
+            : `${nonCustomMatches.length.toLocaleString()} cities${nonCustomMatches.length > 80 ? ' (showing first 80 — type to filter)' : ''}`;
+        }
+        const searchInp = document.getElementById('waterCitySearch');
+        if (searchInp) {
+          searchInp.placeholder = state.lang === 'zh'
+            ? '搜尋城市（如 New Haven、台北、京都、倫敦…）'
+            : 'Search cities — e.g., New Haven, Boston, Taipei, Kyoto, Paris...';
+        }
+        const ccrUrl = `https://www.google.com/search?q=${encodeURIComponent((q || 'local city') + ' municipal water quality report hardness TDS pH')}`;
+        const ccrLink = document.getElementById('customCityCcrLink');
+        if (ccrLink) {
+          ccrLink.href = ccrUrl;
+          ccrLink.textContent = state.lang === 'zh' ? `🔎 搜尋「${q || '當地城市'}」水質報告 ↗` : `🔎 Look up "${q || 'local city'}" CCR report ↗`;
+        }
+
+        const noMatchBanner = (q && filteredCities.filter(c => c.id !== 'custom').length === 0)
+          ? `<div class="sm:col-span-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+              <span>${state.lang === 'zh' ? `找不到「${q}」— 可直接查詢當地水質報告並點下方「手動輸入」儲存此城市。` : `"${q}" isn't in the built-in list yet — look up its CCR report and save it via Custom below.`}</span>
+              <a href="${ccrUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-[#2F5D50] text-white font-semibold text-[11px]">${state.lang === 'zh' ? '查詢水質 ↗' : 'Look up CCR ↗'}</a>
+            </div>`
+          : '';
+
+        document.getElementById('cityGrid').innerHTML = noMatchBanner + filteredCities.map(c => {
           const active = state.water.cityId === c.id;
           return `
-            <button type="button" data-water-city="${c.id}" class="cue-card text-left p-3 rounded-xl border border-[#E5DEC9] bg-white ${active ? 'selected' : ''}">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-[#1F2421]">${state.lang === 'zh' ? c.nameZh : c.nameEn}</span>
-                ${c.id !== 'custom' ? `<span class="text-[11px] font-medium text-[#5C635E]">${c.hardness} mg/L</span>` : ''}
-              </div>
-              <div class="text-[11px] text-[#5C635E] mt-0.5 truncate">${state.lang === 'zh' ? c.sourceZh : c.sourceEn}</div>
-            </button>
+            <div class="relative">
+              <button type="button" data-water-city="${c.id}" class="w-full cue-card text-left p-3 rounded-xl border border-[#E5DEC9] bg-white ${active ? 'selected' : ''}">
+                <div class="flex items-center justify-between gap-2 pr-4">
+                  <span class="text-xs font-bold text-[#1F2421] truncate">${state.lang === 'zh' ? c.nameZh : c.nameEn}</span>
+                  ${c.id !== 'custom' ? `<span class="text-[11px] font-medium text-[#5C635E] shrink-0">${c.hardness} mg/L</span>` : ''}
+                </div>
+                <div class="text-[11px] text-[#5C635E] mt-0.5 truncate">${state.lang === 'zh' ? c.sourceZh : c.sourceEn}</div>
+              </button>
+              ${c.isUserCity ? `<button type="button" data-del-water-city="${c.id}" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full text-red-500 hover:bg-red-50 text-xs font-bold flex items-center justify-center" title="Delete saved city">×</button>` : ''}
+            </div>
           `;
         }).join('');
 
@@ -6245,6 +6504,72 @@
           if (filtBtn) { state.water.filterId = filtBtn.getAttribute('data-water-filter'); saveState(); renderI18nStatic(); renderWaterTab(); }
         });
 
+        document.getElementById('waterCitySearch').addEventListener('input', e => {
+          ui.waterSearch = e.target.value;
+          renderWaterTab();
+        });
+        document.getElementById('waterPop100kToggle').addEventListener('change', () => renderWaterTab());
+        document.getElementById('fetchWaterDatasetBtn').addEventListener('click', () => fetchExternalWaterDataset(false));
+        document.getElementById('uploadWaterDatasetInput').addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const isCsv = file.name.toLowerCase().endsWith('.csv');
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const rows = parseTapWaterDataPayload(String(ev.target.result || ''), isCsv);
+              if (!rows.length) throw new Error('No valid rows');
+              liveFetchedWaterCities = rows;
+              state.water.cachedExtCities = rows.filter(r => (r.population || 0) >= 100000);
+              saveState();
+              renderWaterTab();
+              showToast(state.lang === 'zh' ? `已匯入 ${rows.length.toLocaleString()} 座城市（已快取 ${state.water.cachedExtCities.length} 座 ≥10萬人口城市）` : `Loaded ${rows.length.toLocaleString()} cities (${state.water.cachedExtCities.length} ≥100k cached)!`);
+            } catch (err) {
+              showToast(state.lang === 'zh' ? '無法解析此水質資料集檔案' : 'Could not parse water dataset file', 'amber');
+            }
+            document.getElementById('uploadWaterDatasetInput').value = '';
+          };
+          reader.readAsText(file);
+        });
+        document.getElementById('cityGrid').addEventListener('click', e => {
+          const delBtn = e.target.closest('[data-del-water-city]');
+          if (delBtn) {
+            e.stopPropagation();
+            const cid = delBtn.getAttribute('data-del-water-city');
+            state.water.customCities = (state.water.customCities || []).filter(x => x.id !== cid);
+            if (state.water.cityId === cid) state.water.cityId = 'nyc';
+            saveState(); renderWaterTab(); renderI18nStatic();
+            showToast(state.lang === 'zh' ? '已刪除自訂城市' : 'Removed saved city');
+          }
+        });
+        document.getElementById('saveCustomCityBtn').addEventListener('click', () => {
+          const name = (document.getElementById('customCityNameInput').value || '').trim();
+          if (!name) {
+            showToast(state.lang === 'zh' ? '請先輸入城市名稱' : 'Please enter a city name first', 'amber');
+            return;
+          }
+          if (!Array.isArray(state.water.customCities)) state.water.customCities = [];
+          const newCity = {
+            id: 'ucity_' + Date.now(),
+            nameEn: name,
+            nameZh: name,
+            region: 'Saved',
+            sourceEn: 'User saved municipal CCR / TDS meter',
+            sourceZh: '使用者自訂儲存水質',
+            tds: Math.max(1, Number(document.getElementById('customTdsInput').value) || 80),
+            hardness: Math.max(0, Number(document.getElementById('customHardnessInput').value) || 50),
+            ph: Math.max(5.0, Math.min(9.8, Number(document.getElementById('customPhInput').value) || 7.2)),
+            chlorine: 0.4,
+            isUserCity: true
+          };
+          state.water.customCities.push(newCity);
+          state.water.cityId = newCity.id;
+          ui.waterSearch = '';
+          document.getElementById('waterCitySearch').value = '';
+          document.getElementById('customCityNameInput').value = '';
+          saveState(); renderWaterTab(); renderI18nStatic();
+          showToast(state.lang === 'zh' ? `已儲存「${name}」至水質城市清單！` : `Saved "${name}" to your city list!`);
+        });
         ['customTdsInput', 'customHardnessInput', 'customPhInput'].forEach(id => {
           document.getElementById(id).addEventListener('input', () => {
             state.water.customTds = Number(document.getElementById('customTdsInput').value) || 80;
@@ -7818,8 +8143,22 @@
             ui.tempOverride = null;
             ui.gramsOverride = null;
             retrainModelFromLogs();
-            let quotaWarn = false;
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (qe) { quotaWarn = true; }
+            let saveErrText = '';
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (qe) {
+              let usedKb = null;
+              try {
+                let chars = 0;
+                for (let i = 0; i < localStorage.length; i++) {
+                  const k = localStorage.key(i);
+                  chars += (k ? k.length : 0) + (localStorage.getItem(k) || '').length;
+                }
+                usedKb = Math.round((chars * 2) / 1024);
+              } catch (e2) {}
+              const errName = (qe && qe.name) ? qe.name : 'StorageError';
+              saveErrText = usedKb != null ? `${errName} (origin ~${usedKb} KB)` : errName;
+            }
             updateEndSessionBtn();
             loadSteepIntoTimer(0);
             renderAll();
@@ -7828,9 +8167,9 @@
             const stagedCnt = (state.stagedSession && state.stagedSession.logs) ? state.stagedSession.logs.length : 0;
             const customCnt = (state.customTeas || []).length;
             const summaryMsg = state.lang === 'zh'
-              ? `已匯入 ${sessCnt} 場茶席（${logCnt} 筆紀錄）、${customCnt} 款自訂茶${stagedCnt ? `、${stagedCnt} 筆暫存泡` : ''}${quotaWarn ? '（注意：瀏覽器儲存空間已滿）' : ''}`
-              : `Imported ${sessCnt} session(s) (${logCnt} logs), ${customCnt} custom tea(s)${stagedCnt ? `, ${stagedCnt} staged` : ''}${quotaWarn ? ' (localStorage full!)' : ''}`;
-            showToast(summaryMsg, quotaWarn ? 'amber' : 'jade');
+              ? `已匯入 ${sessCnt} 場茶席（${logCnt} 筆紀錄）、${customCnt} 款自訂茶${stagedCnt ? `、${stagedCnt} 筆暫存泡` : ''}${saveErrText ? `（無法寫入本機：${saveErrText}）` : ''}`
+              : `Imported ${sessCnt} session(s) (${logCnt} logs), ${customCnt} custom tea(s)${stagedCnt ? `, ${stagedCnt} staged` : ''}${saveErrText ? ` (persist failed: ${saveErrText})` : ''}`;
+            showToast(summaryMsg, saveErrText ? 'amber' : 'jade');
           } catch (err) {
             showToast(state.lang === 'zh' ? 'JSON 格式錯誤，無法匯入' : 'Invalid JSON backup file', 'amber');
           }
@@ -7970,6 +8309,7 @@
       renderAll();
       updateOpticalI18n();
       updateEndSessionBtn();
+      fetchExternalWaterDataset(true);
 
       // Restore persisted system-clock timestamp & refresh gap purely on focus/visibility (zero background polling timer!)
       if (state.lastSteepEndMs) ui.lastSteepEndMs = state.lastSteepEndMs;
