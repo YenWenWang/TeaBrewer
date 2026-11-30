@@ -660,6 +660,14 @@
               </div>
 
               <div>
+                <label class="text-xs font-semibold text-[#1F2421] block mb-1" id="eqLidLabel">Cover / Evaporation Mode</label>
+                <select id="eqLidSelect" class="w-full px-3 py-2 text-sm rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] focus:outline-none focus:border-[#2F5D50]">
+                  <option value="lidded">Lidded (Teapot / Gaiwan — low evaporation, decanted)</option>
+                  <option value="open">Open Top (Cup / Mug / Grandpa — evaporative cooling)</option>
+                </select>
+              </div>
+
+              <div>
                 <label class="text-xs font-semibold text-[#1F2421] block mb-1" data-i18n="eq_seasoned_label">Dedicated / Seasoned For (optional)</label>
                 <input id="eqSeasonedInput" type="text" class="w-full px-3 py-2 text-sm rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] focus:outline-none focus:border-[#2F5D50]" placeholder="e.g., High Mountain Oolong, Ripe Pu'er, Any" />
               </div>
@@ -2863,34 +2871,70 @@
         return kRef * Math.exp(-(Ea_kJ * 1000 / R) * (1 / T - 1 / Tref));
       }
 
-      // First-principles calorimetry & Newton cooling:
-      // C_w = m_w * 4.184 J/K; C_v = m_v * c_p; A = 4.84 * V^(2/3) (sphere-equivalent surface area);
-      // h_eff = 12 W/(m²·K) (natural convection + thermal radiation in still indoor air); tau = (C_w + C_v)/(h_eff * A)
-      function computeVesselThermalParams(vessel) {
+      // Magnus-Tetens saturation vapor pressure of water (Pa) & Chilton-Colburn / Lewis analogy evaporative heat transfer
+      function waterVaporPressurePa(tempC) {
+        return 610.78 * Math.exp((17.27 * tempC) / (tempC + 237.3));
+      }
+      function evaporativeHeatCoeff(tempC, tambC = 23, rh = 0.50) {
+        if (tempC <= tambC + 1) return 0;
+        const hConv = 6.0; // W/(m²·K) natural convection above warm horizontal surface
+        const hFg = 2.26e6; // J/kg latent heat of vaporization of water
+        const cpAir = 1005; // J/(kg·K)
+        const pAtm = 101325; // Pa
+        const pSat = waterVaporPressurePa(tempC);
+        const pAmb = rh * waterVaporPressurePa(tambC);
+        return (hConv * 0.622 * hFg / (cpAir * pAtm)) * Math.max(0, (pSat - pAmb) / (tempC - tambC));
+      }
+
+      function isOpenVessel(vessel, methodId = null) {
+        if (methodId === 'grandpa') return true;
+        if (vessel && vessel.lid === 'open') return true;
+        if (vessel && vessel.lid === 'lidded') return false;
+        return !!(vessel && (vessel.type === 'mug' || vessel.type === 'cup'));
+      }
+
+      // First-principles calorimetry & Newton + Lewis evaporative cooling:
+      // C_w = m_w * 4.184 J/K; C_v = m_v * c_p; A = 4.836 * V^(2/3);
+      // Lidded pot: h_eff = 12 W/(m²·K) (convection + radiation); Open cup: adds h_evap(T) over exposed top surface A_top = A/6.
+      function computeVesselThermalParams(vessel, refTempC = 85, methodId = null) {
         const mat = EQUIP_MATERIALS.find(m => m.id === vessel.material) || EQUIP_MATERIALS[0];
         const volMl = Math.max(40, vessel.volume || 150);
         const volM3 = volMl * 1e-6;
-        const areaM2 = 4.836 * Math.pow(volM3, 2 / 3); // Surface area of equivalent sphere (m²)
+        const areaM2 = 4.836 * Math.pow(volM3, 2 / 3);
         const wallCm = vessel.thickness === 'thick' ? 0.45 : (vessel.thickness === 'thin' ? 0.20 : 0.30);
         const estMassG = vessel.massG || Math.round((areaM2 * 1e4) * wallCm * (mat.rho || 2.4));
         const Cw = volMl * 4.184; // J/K (water c_p = 4.184 J/(g·K))
         const Cv = estMassG * (mat.cp || 0.84); // J/K
-        const hEff = 12.0; // W/(m²·K) combined natural convection + radiation in still air
+        const openTop = isOpenVessel(vessel, methodId);
+        const hSensible = 12.0; // W/(m²·K) combined natural convection + radiation in still air
+        const hEvapTop = openTop ? evaporativeHeatCoeff(refTempC) : 0;
+        const conductanceFilled = hSensible * areaM2 + hEvapTop * (areaM2 / 6);
+        const conductanceEmpty = hSensible * areaM2;
         const tauOffset = (state.vesselTauOffset && state.vesselTauOffset[vessel.id]) || 0;
-        const tauFilled = Math.max(60, ((Cw + Cv) / (hEff * areaM2)) + tauOffset);
-        const tauEmpty = Math.max(40, (Cv / (hEff * areaM2)) + tauOffset * 0.5);
+        const tauFilled = Math.max(45, ((Cw + Cv) / conductanceFilled) + tauOffset);
+        const tauEmpty = Math.max(35, (Cv / conductanceEmpty) + tauOffset * 0.5);
+        // Grandpa-style sipping leaves ~30% cooled liquor + cup thermal mass before topping up 70% fresh hot water
+        const tauGrandpaResidual = Math.max(40, ((0.30 * Cw + Cv) / conductanceFilled) + tauOffset * 0.5);
         const capRatio = Cv / Cw;
-        return { Cw, Cv, capRatio, tauFilled, tauEmpty, estMassG, cp: mat.cp || 0.84 };
+        return { Cw, Cv, capRatio, tauFilled, tauEmpty, tauGrandpaResidual, openTop, estMassG, cp: mat.cp || 0.84 };
       }
 
-      // Idle-gap teapot cooling & exact calorimetry T_start = (C_w*T_kettle + C_v*T_vessel)/(C_w + C_v)
-      function computeIdleCooledTemp(kettleTempC, vessel, idleSec) {
-        if (kettleTempC <= 25 || idleSec < 60) return { startTemp: kettleTempC, vesselTemp: kettleTempC, dropC: 0 };
-        const th = computeVesselThermalParams(vessel);
+      // Idle-gap cooling & exact calorimetry:
+      // - Decanted teapot/gaiwan: empty wet pot cools (C_v only) -> T_start = (C_w*T_k + C_v*T_v)/(C_w + C_v)
+      // - Grandpa open cup: 30% residual liquor + cup cools with evaporative loss -> 70/30 top-up mixing!
+      function computeIdleCooledTemp(kettleTempC, vessel, idleSec, methodId = null) {
+        if (kettleTempC <= 25 || idleSec < 60) return { startTemp: kettleTempC, vesselTemp: kettleTempC, dropC: 0, isGrandpa: false };
+        const isGrandpa = methodId === 'grandpa';
+        const th = computeVesselThermalParams(vessel, Math.max(50, kettleTempC - 10), methodId);
         const Tamb = 23;
+        if (isGrandpa) {
+          const cupTemp = Tamb + (kettleTempC - Tamb) * Math.exp(-idleSec / th.tauGrandpaResidual);
+          const startTemp = (0.70 * th.Cw * kettleTempC + (0.30 * th.Cw + th.Cv) * cupTemp) / (th.Cw + th.Cv);
+          return { startTemp: +startTemp.toFixed(1), vesselTemp: Math.round(cupTemp), dropC: +(kettleTempC - startTemp).toFixed(1), isGrandpa: true };
+        }
         const vesselTemp = Tamb + (kettleTempC - Tamb) * Math.exp(-idleSec / th.tauEmpty);
         const startTemp = (kettleTempC + th.capRatio * vesselTemp) / (1 + th.capRatio);
-        return { startTemp: +startTemp.toFixed(1), vesselTemp: Math.round(vesselTemp), dropC: +(kettleTempC - startTemp).toFixed(1) };
+        return { startTemp: +startTemp.toFixed(1), vesselTemp: Math.round(vesselTemp), dropC: +(kettleTempC - startTemp).toFixed(1), isGrandpa: false };
       }
 
       function getCurrentIdleSec() {
@@ -2914,10 +2958,10 @@
         return { aromaF, sweetF, bitterF, umamiF };
       }
 
-      // Newton's law of cooling mean effective steep temperature over duration t (s)
-      function effectiveSteepTemp(pourTempC, durationSec, vessel, isColdBrew = false) {
+      // Newton + Lewis evaporative mean effective steep temperature over duration t (s)
+      function effectiveSteepTemp(pourTempC, durationSec, vessel, isColdBrew = false, methodId = null) {
         if (isColdBrew || pourTempC <= 23) return pourTempC;
-        const th = computeVesselThermalParams(vessel);
+        const th = computeVesselThermalParams(vessel, pourTempC, methodId);
         const Tamb = 23;
         const x = Math.max(0.01, durationSec / th.tauFilled);
         const avgDecay = (1 - Math.exp(-x)) / x;
@@ -3011,7 +3055,7 @@
           const idleSec = (k === 1 && !ui.prewarmed && !rinseOn)
             ? 3600
             : ((k === (ui.perSteepTarget || 1) && k >= 2) ? getCurrentIdleSec() : 0);
-          const cooled = computeIdleCooledTemp(stepTemp, vessel, idleSec);
+          const cooled = computeIdleCooledTemp(stepTemp, vessel, idleSec, methodId);
           const actPourTemp = cooled.startTemp;
           const nomSec = baseSteeps[k - 1];
           const nomFirstWet = (k === 1 && !defaultRinseOn);
@@ -4731,7 +4775,7 @@
         if (idleEl) {
           const isColdStart = (!ui.prewarmed && !curStep.isRinse && curStep.steepNum === 1 && !recipe.rinseActive && state.selectedMethod !== 'coldbrew');
           const idSec = isColdStart ? 3600 : getCurrentIdleSec();
-          const cooled = computeIdleCooledTemp(curStep.temp || recipe.temp, getVesselById(state.selectedVesselId), idSec);
+          const cooled = computeIdleCooledTemp(curStep.temp || recipe.temp, getVesselById(state.selectedVesselId), idSec, state.selectedMethod);
           if (isColdStart && cooled.dropC >= 0.5) {
             idleEl.textContent = state.lang === 'zh'
               ? `未溫壺（冷壺注水，起始水溫降至 ${cooled.startTemp}°C）→ 第 1 泡已自動延長補償`
@@ -5039,7 +5083,7 @@
                   ${isSelected ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#2F5D50] text-white">${state.lang === 'zh' ? '使用中' : 'Active'}</span>` : ''}
                 </div>
                 <div class="text-xs text-[#5C635E]">
-                  ${state.lang === 'zh' ? typeObj.nameZh : typeObj.nameEn} · ${state.lang === 'zh' ? matObj.nameZh : matObj.nameEn} · ${state.lang === 'zh' ? thickObj.nameZh : thickObj.nameEn}
+                  ${state.lang === 'zh' ? typeObj.nameZh : typeObj.nameEn} · ${state.lang === 'zh' ? matObj.nameZh : matObj.nameEn} · ${state.lang === 'zh' ? thickObj.nameZh : thickObj.nameEn} · ${isOpenVessel(eq) ? (state.lang === 'zh' ? '敞口（含蒸發散熱）' : 'Open Top (evaporative)') : (state.lang === 'zh' ? '加蓋（低蒸發）' : 'Lidded')} · τ≈${Math.round(computeVesselThermalParams(eq, 85).tauFilled)}s
                 </div>
                 ${eq.seasoned ? `<div class="text-[11px] text-[#B4652E]">${state.lang === 'zh' ? '專泡：' : 'Seasoned: '}${eq.seasoned}</div>` : ''}
               </div>
@@ -5438,8 +5482,8 @@
             title: isZh ? '2. 第一原理壺身熱量計與牛頓冷卻' : '2. First-Principles Vessel Calorimetry & Cooling',
             badge: 'c_p · h_eff = 12 W/(m²·K)',
             body: isZh
-              ? '捨棄任意材質常數，改用標準物性比熱 c_p（水 4.184、白瓷／陶土 0.84、高硼矽玻璃 0.78、鑄鐵 0.449 J/(g·K)，Wikipedia / Engineering ToolBox）與密度 ρ 計算熱容比 C_v/C_w，以精確熱平衡 T_start = (C_w T_kettle + C_v T_vessel)/(C_w + C_v) 計算注水降溫；散熱時間常數 τ = (C_w + C_v)/(h_eff·A) 採用室內自然對流加輻射 h_eff ≈ 12 W/(m²·K) 與等效球面積 A = 4.84 V^(2/3)，並保留每把壺可學習的殘差修正。'
-              : 'Replaces arbitrary material numbers with textbook specific heat capacities c_p (water 4.184, porcelain/clay 0.84, borosilicate glass 0.78, cast iron 0.449 J/(g·K) — Wikipedia / Engineering ToolBox) and density ρ to compute exact calorimetry T_start = (C_w T_kettle + C_v T_vessel)/(C_w + C_v), plus Newton cooling τ = (C_w + C_v)/(h_eff·A) using still-air natural convection + radiation h_eff ≈ 12 W/(m²·K) and equivalent area A = 4.84 V^(2/3), with a learnable per-vessel offset.'
+              ? '採用標準物性比熱 c_p（水 4.184、白瓷／陶土 0.84、高硼矽玻璃 0.78、鑄鐵 0.449 J/(g·K)，Wikipedia / Engineering ToolBox）與密度 ρ 計算熱平衡。加蓋茶壺／蓋碗採自然對流＋輻射（h_eff = 12 W/(m²·K)），出湯後僅空壺 C_v 降溫；敞口茶杯與大杯續水（Grandpa）則依 Lewis 類比與 Magnus–Tetens 飽和水蒸氣壓加入液面潛熱蒸發散熱（h_fg = 2260 kJ/kg，85°C 下冷卻快約 2–3 倍），並以 70/30 續水熱平衡計算回沖水溫。'
+              : 'Uses textbook specific heat capacities c_p (water 4.184, porcelain/clay 0.84, borosilicate glass 0.78, cast iron 0.449 J/(g·K) — Wikipedia / Engineering ToolBox) and density ρ for exact calorimetry T_start = (C_w T_kettle + C_v T_vessel)/(C_w + C_v). Lidded teapots cool via still-air convection + radiation (h_eff = 12 W/(m²·K)) and cool empty (C_v only) between decanted steeps; Open cups & Grandpa-style add Chilton–Colburn / Lewis-analogy latent evaporative flux (h_fg = 2260 kJ/kg, Magnus–Tetens vapor pressure) across the exposed top surface (~2–3× faster cooling at 85°C) plus 70/30 hot-water top-up mixing.'
           },
           {
             title: isZh ? '3. 水質硬度與茶類先驗（六大茶類代謝體學）' : '3. Water Hardness & Six-Tea-Type Chemical Priors',
@@ -6115,6 +6159,7 @@
             document.getElementById('eqVolInput').value = eq.volume;
             document.getElementById('eqMatSelect').value = eq.material;
             document.getElementById('eqThickSelect').value = eq.thickness;
+            document.getElementById('eqLidSelect').value = isOpenVessel(eq) ? 'open' : 'lidded';
             document.getElementById('eqSeasonedInput').value = eq.seasoned || '';
             document.getElementById('eqFormHeading').textContent = t('eq_edit_title');
             document.getElementById('eqCancelEditBtn').classList.remove('hidden');
@@ -6157,6 +6202,7 @@
             volume: Math.max(40, Math.min(2000, Number(document.getElementById('eqVolInput').value) || 120)),
             material: document.getElementById('eqMatSelect').value,
             thickness: document.getElementById('eqThickSelect').value,
+            lid: document.getElementById('eqLidSelect').value,
             seasoned: document.getElementById('eqSeasonedInput').value.trim()
           };
           if (!item.name) return;
