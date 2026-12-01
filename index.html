@@ -659,13 +659,7 @@
                 </div>
               </div>
 
-              <div>
-                <label class="text-xs font-semibold text-[#1F2421] block mb-1" id="eqLidLabel">Cover / Evaporation Mode</label>
-                <select id="eqLidSelect" class="w-full px-3 py-2 text-sm rounded-xl border border-[#E5DEC9] bg-[#FAF8F4] focus:outline-none focus:border-[#2F5D50]">
-                  <option value="lidded">Lidded (Teapot / Gaiwan — low evaporation, decanted)</option>
-                  <option value="open">Open Top (Cup / Mug / Grandpa — evaporative cooling)</option>
-                </select>
-              </div>
+
 
               <div>
                 <label class="text-xs font-semibold text-[#1F2421] block mb-1" data-i18n="eq_seasoned_label">Dedicated / Seasoned For (optional)</label>
@@ -2844,6 +2838,41 @@
         return merged;
       }
 
+      const IDB_NAME = 'chadao_studio_idb_v1';
+      const IDB_STORE = 'kv';
+      function openStateDb() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = window.indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('IDB open failed'));
+        });
+      }
+      async function idbLoadState() {
+        try {
+          const db = await openStateDb();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(STORAGE_KEY);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+        } catch (e) { return null; }
+      }
+      async function idbSaveState(obj) {
+        const db = await openStateDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(obj, STORAGE_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || new Error('IDB write failed'));
+        });
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -2855,6 +2884,9 @@
       }
 
       function saveState() {
+        // Primary: IndexedDB (hundreds of MB, unaffected by shared GitHub Pages localStorage quota!)
+        idbSaveState(state).catch(() => {});
+        // Best-effort mirror to localStorage only if space permits
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       }
 
@@ -3100,8 +3132,6 @@
 
       function isOpenVessel(vessel, methodId = null) {
         if (methodId === 'grandpa') return true;
-        if (vessel && vessel.lid === 'open') return true;
-        if (vessel && vessel.lid === 'lidded') return false;
         return !!(vessel && (vessel.type === 'mug' || vessel.type === 'cup'));
       }
 
@@ -6434,7 +6464,6 @@
             document.getElementById('eqVolInput').value = eq.volume;
             document.getElementById('eqMatSelect').value = eq.material;
             document.getElementById('eqThickSelect').value = eq.thickness;
-            document.getElementById('eqLidSelect').value = isOpenVessel(eq) ? 'open' : 'lidded';
             document.getElementById('eqSeasonedInput').value = eq.seasoned || '';
             document.getElementById('eqFormHeading').textContent = t('eq_edit_title');
             document.getElementById('eqCancelEditBtn').classList.remove('hidden');
@@ -6477,7 +6506,6 @@
             volume: Math.max(40, Math.min(2000, Number(document.getElementById('eqVolInput').value) || 120)),
             material: document.getElementById('eqMatSelect').value,
             thickness: document.getElementById('eqThickSelect').value,
-            lid: document.getElementById('eqLidSelect').value,
             seasoned: document.getElementById('eqSeasonedInput').value.trim()
           };
           if (!item.name) return;
@@ -8143,22 +8171,6 @@
             ui.tempOverride = null;
             ui.gramsOverride = null;
             retrainModelFromLogs();
-            let saveErrText = '';
-            try {
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } catch (qe) {
-              let usedKb = null;
-              try {
-                let chars = 0;
-                for (let i = 0; i < localStorage.length; i++) {
-                  const k = localStorage.key(i);
-                  chars += (k ? k.length : 0) + (localStorage.getItem(k) || '').length;
-                }
-                usedKb = Math.round((chars * 2) / 1024);
-              } catch (e2) {}
-              const errName = (qe && qe.name) ? qe.name : 'StorageError';
-              saveErrText = usedKb != null ? `${errName} (origin ~${usedKb} KB)` : errName;
-            }
             updateEndSessionBtn();
             loadSteepIntoTimer(0);
             renderAll();
@@ -8166,10 +8178,19 @@
             const logCnt = (state.brewLogs || []).length;
             const stagedCnt = (state.stagedSession && state.stagedSession.logs) ? state.stagedSession.logs.length : 0;
             const customCnt = (state.customTeas || []).length;
-            const summaryMsg = state.lang === 'zh'
-              ? `已匯入 ${sessCnt} 場茶席（${logCnt} 筆紀錄）、${customCnt} 款自訂茶${stagedCnt ? `、${stagedCnt} 筆暫存泡` : ''}${saveErrText ? `（無法寫入本機：${saveErrText}）` : ''}`
-              : `Imported ${sessCnt} session(s) (${logCnt} logs), ${customCnt} custom tea(s)${stagedCnt ? `, ${stagedCnt} staged` : ''}${saveErrText ? ` (persist failed: ${saveErrText})` : ''}`;
-            showToast(summaryMsg, saveErrText ? 'amber' : 'jade');
+            idbSaveState(state).then(() => {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              const okMsg = state.lang === 'zh'
+                ? `已匯入並儲存 ${sessCnt} 場茶席（${logCnt} 筆紀錄）、${customCnt} 款自訂茶${stagedCnt ? `、${stagedCnt} 筆暫存泡` : ''}`
+                : `Imported & saved ${sessCnt} session(s) (${logCnt} logs), ${customCnt} custom tea(s)${stagedCnt ? `, ${stagedCnt} staged` : ''}`;
+              showToast(okMsg, 'jade');
+            }).catch(qe => {
+              const errName = (qe && qe.name) ? qe.name : 'StorageError';
+              const errMsg = state.lang === 'zh'
+                ? `已匯入 ${sessCnt} 場茶席（無法寫入 IndexedDB：${errName}）`
+                : `Imported ${sessCnt} session(s) (IndexedDB save failed: ${errName})`;
+              showToast(errMsg, 'amber');
+            });
           } catch (err) {
             showToast(state.lang === 'zh' ? 'JSON 格式錯誤，無法匯入' : 'Invalid JSON backup file', 'amber');
           }
@@ -8309,6 +8330,23 @@
       renderAll();
       updateOpticalI18n();
       updateEndSessionBtn();
+      // Hydrate from IndexedDB (primary large-quota storage)
+      idbLoadState().then(saved => {
+        if (saved && typeof saved === 'object') {
+          state = normalizeState(saved);
+          if (state.stagedSession && state.stagedSession.meta && state.stagedSession.meta.id) {
+            ui.currentSessionId = state.stagedSession.meta.id;
+          }
+          if (state.lastSteepEndMs) ui.lastSteepEndMs = state.lastSteepEndMs;
+          retrainModelFromLogs();
+          loadSteepIntoTimer(0);
+          renderAll();
+          updateEndSessionBtn();
+        } else {
+          // One-time migration from localStorage to IndexedDB if present
+          idbSaveState(state).catch(() => {});
+        }
+      });
       fetchExternalWaterDataset(true);
 
       // Restore persisted system-clock timestamp & refresh gap purely on focus/visibility (zero background polling timer!)
