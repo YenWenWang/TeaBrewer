@@ -990,6 +990,14 @@
               <label class="text-[11px] font-semibold text-[#5C635E] block mb-0.5" id="smGramsLbl">Leaf (g)</label>
               <input id="sessModalGramsInput" type="number" min="0.5" max="50" step="0.5" class="w-full px-2 py-1.5 rounded-lg border border-[#E5DEC9] bg-white font-mono text-[#1F2421]" />
             </div>
+            <div class="col-span-1 sm:col-span-7">
+              <label class="text-[11px] font-semibold text-[#5C635E] block mb-0.5" id="smWaterLbl">Water Source</label>
+              <select id="sessModalWaterSelect" class="w-full px-2 py-1.5 rounded-lg border border-[#E5DEC9] bg-white font-medium text-[#1F2421]"></select>
+            </div>
+            <div class="col-span-1 sm:col-span-5">
+              <label class="text-[11px] font-semibold text-[#5C635E] block mb-0.5" id="smFilterLbl">Filter</label>
+              <select id="sessModalFilterSelect" class="w-full px-2 py-1.5 rounded-lg border border-[#E5DEC9] bg-white font-medium text-[#1F2421]"></select>
+            </div>
           </div>
 
           <!-- Session Photo + Overall Session Note -->
@@ -4051,6 +4059,8 @@
               vesselName: vessel.name,
               vesselVolume: vessel.volume,
               leafGrams: rec ? rec.grams : 7.5,
+              waterCityId: state.water.cityId,
+              waterFilterId: state.water.filterId,
               waterSummary: `${water.city.nameEn} (${water.effTds} ppm)`,
               dateStr: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
               startedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -5076,8 +5086,7 @@
             badge.textContent = '';
           }
         }
-        if (!curStep.isRinse && !ui.combineMode) ui.perSteepTarget = curStep.steepNum;
-        else if (!ui.perSteepTarget || ui.perSteepTarget > recipe.steeps.length) ui.perSteepTarget = 1;
+        if (!ui.perSteepTarget || ui.perSteepTarget > recipe.steeps.length) ui.perSteepTarget = 1;
         const dispEl = document.getElementById('timerDisplay');
         if (ui.alarmRinging || ui.overtimeSec > 0) {
           dispEl.textContent = `+${formatSec(ui.overtimeSec)}`;
@@ -6280,9 +6289,11 @@
           showToast(msg);
           const lastSteep = Array.isArray(steepArg) ? Math.max(...steepArg) : targetSteep;
           const nextStepIdx = rec.timerSteps.findIndex(st => !st.isRinse && st.steepNum === lastSteep + 1);
-          // Only advance timer to next steep if timer is NOT already running or already past this steep
-          if (nextStepIdx >= 0 && !ui.combineMode && !ui.timerRunning && ui.steepIndex < nextStepIdx) {
+          // Once feedback is saved, advance feedback form to next steep; only advance timer if it hasn't already moved ahead
+          if (!ui.combineMode && lastSteep < rec.steeps.length) {
             ui.perSteepTarget = lastSteep + 1;
+          }
+          if (nextStepIdx >= 0 && !ui.combineMode && !ui.timerRunning && ui.steepIndex < nextStepIdx) {
             loadSteepIntoTimer(nextStepIdx);
           }
           renderBrewTab();
@@ -7457,6 +7468,19 @@
         methSel.innerHTML = Object.keys(dict.methods).map(mk => `<option value="${mk}" ${mk === m.method ? 'selected' : ''}>${dict.methods[mk].name}</option>`).join('');
         document.getElementById('sessModalVolInput').value = m.vesselVolume || 150;
         document.getElementById('sessModalGramsInput').value = m.leafGrams || 7.5;
+        document.getElementById('smWaterLbl').textContent = isZh ? '水質來源' : 'Water Source';
+        document.getElementById('smFilterLbl').textContent = isZh ? '過濾方式' : 'Filter';
+        const wCities = getAllWaterCities().filter(c => c.id !== 'custom' && (!c.isExt || (c.population || 0) >= 100000));
+        const curWId = m.waterCityId || (wCities.find(c => (m.waterSummary || '').toLowerCase().includes(c.nameEn.toLowerCase())) || {}).id || state.water.cityId;
+        const curFId = m.waterFilterId || state.water.filterId || 'carbon';
+        const wSel = document.getElementById('sessModalWaterSelect');
+        if (wSel) {
+          wSel.innerHTML = wCities.map(c => `<option value="${c.id}" ${c.id === curWId ? 'selected' : ''}>${isZh ? c.nameZh : c.nameEn} (${c.hardness} mg/L)</option>`).join('');
+        }
+        const fSel = document.getElementById('sessModalFilterSelect');
+        if (fSel) {
+          fSel.innerHTML = WATER_FILTERS.map(f => `<option value="${f.id}" ${f.id === curFId ? 'selected' : ''}>${isZh ? f.nameZh : f.nameEn}</option>`).join('');
+        }
 
         const scaleKeys = [
           ['strength', isZh ? '厚薄' : 'Thick'],
@@ -7476,21 +7500,30 @@
           if (data.brews.length === 0) {
             brewsListEl.innerHTML = `<div class="text-[11px] text-center text-[#5C635E] py-3 bg-[#FAF8F4] rounded-xl border border-dashed border-[#E5DEC9]">${isZh ? '尚無沖泡秒數紀錄。' : 'No physical brews recorded yet.'}</div>`;
           } else {
-            brewsListEl.innerHTML = data.brews.map((b, bIdx) => `
+            const headerRow = `
+              <div class="grid grid-cols-12 items-center gap-1.5 px-2.5 text-[10px] font-bold uppercase tracking-wider text-[#5C635E]">
+                <span class="col-span-2">${isZh ? '泡數' : 'Steep'}</span>
+                <span class="col-span-3">${isZh ? '浸泡時間' : 'Steep Time'}</span>
+                <span class="col-span-3">${isZh ? '水溫' : 'Water Temp'}</span>
+                <span class="col-span-3">${isZh ? '泡間隔' : 'Idle Gap'}</span>
+                <span class="col-span-1"></span>
+              </div>
+            `;
+            brewsListEl.innerHTML = headerRow + data.brews.map((b, bIdx) => `
               <div class="grid grid-cols-12 items-center gap-1.5 rounded-xl bg-[#F0FDFA] border border-[#CCFBF1] px-2.5 py-1.5 text-[11px]">
                 <span class="col-span-2 font-mono font-bold text-[#115E59]">#${b.steepNum}</span>
-                <label class="col-span-3 flex items-center justify-between gap-1">
-                  <span class="text-[#115E59]">${isZh ? '秒' : 's'}</span>
-                  <input type="number" min="1" max="36000" data-sm-brew-idx="${bIdx}" data-sm-brew-field="sec" value="${b.sec || 35}" class="w-14 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
-                </label>
-                <label class="col-span-3 flex items-center justify-between gap-1">
-                  <span class="text-[#115E59]">°C</span>
-                  <input type="number" min="1" max="100" data-sm-brew-idx="${bIdx}" data-sm-brew-field="temp" value="${b.temp || 90}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
-                </label>
-                <label class="col-span-3 flex items-center justify-between gap-1">
-                  <span class="text-[#115E59]">${isZh ? '隔m' : 'Gap'}</span>
-                  <input type="number" min="0" max="240" data-sm-brew-idx="${bIdx}" data-sm-brew-field="idleMin" value="${b.idleMin || 0}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
-                </label>
+                <div class="col-span-3 flex items-center gap-1">
+                  <input type="number" min="1" max="36000" data-sm-brew-idx="${bIdx}" data-sm-brew-field="sec" value="${b.sec || 35}" class="w-14 bg-white border border-[#E5DEC9] rounded px-1.5 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
+                  <span class="text-[#115E59] font-medium">${isZh ? '秒' : 's'}</span>
+                </div>
+                <div class="col-span-3 flex items-center gap-1">
+                  <input type="number" min="1" max="100" data-sm-brew-idx="${bIdx}" data-sm-brew-field="temp" value="${b.temp || 90}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1.5 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
+                  <span class="text-[#115E59] font-medium">°C</span>
+                </div>
+                <div class="col-span-3 flex items-center gap-1">
+                  <input type="number" min="0" max="240" data-sm-brew-idx="${bIdx}" data-sm-brew-field="idleMin" value="${b.idleMin || 0}" class="w-12 bg-white border border-[#E5DEC9] rounded px-1.5 py-0.5 text-right font-mono font-bold text-[#1F2421]" />
+                  <span class="text-[#115E59] font-medium">${isZh ? '分' : 'min'}</span>
+                </div>
                 <div class="col-span-1 text-right">
                   <button type="button" data-sm-brew-del="${bIdx}" class="px-1.5 py-0.5 rounded border border-red-200 text-red-600 hover:bg-red-50 text-[11px] font-semibold" title="Remove brew">×</button>
                 </div>
@@ -7664,6 +7697,23 @@
       document.getElementById('sessModalGramsInput').addEventListener('input', e => {
         if (ui.sessModalData) ui.sessModalData.meta.leafGrams = Number(e.target.value) || 0;
       });
+      function syncModalWaterMeta() {
+        if (!ui.sessModalData) return;
+        const cid = document.getElementById('sessModalWaterSelect').value;
+        const fid = document.getElementById('sessModalFilterSelect').value;
+        const city = getAllWaterCities().find(c => c.id === cid) || WATER_CITIES[0];
+        const filter = WATER_FILTERS.find(f => f.id === fid) || WATER_FILTERS[1];
+        const effTds = Math.round(filter.tdsFixed !== undefined ? filter.tdsFixed : city.tds * filter.tdsFactor);
+        const summary = `${city.nameEn} · ${filter.nameEn.split(' ')[0]} (${effTds} ppm)`;
+        ui.sessModalData.meta.waterCityId = cid;
+        ui.sessModalData.meta.waterFilterId = fid;
+        ui.sessModalData.meta.waterSummary = summary;
+        ui.sessModalData.logs.forEach(l => { l.waterSummary = summary; });
+        const m = ui.sessModalData.meta;
+        document.getElementById('sessModalSub').textContent = `${state.lang === 'zh' ? m.teaNameZh : m.teaNameEn} · ${m.vesselName} · ${m.waterSummary}`;
+      }
+      document.getElementById('sessModalWaterSelect').addEventListener('change', syncModalWaterMeta);
+      document.getElementById('sessModalFilterSelect').addEventListener('change', syncModalWaterMeta);
 
       document.getElementById('sessModalSteepsList').addEventListener('change', e => {
         if (!ui.sessModalData) return;
