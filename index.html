@@ -138,7 +138,11 @@
 
   <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 pb-16">
     <!-- ==================== TAB 1: BREW STUDIO ==================== -->
-    <section id="tab-brew" class="space-y-5">
+    <section id="tab-brew" class="space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-[#5C635E]" id="brewTopSessionLabel">Current Brewing Session</span>
+        <button type="button" id="newSessionBtn" class="px-3 py-1.5 rounded-xl border border-[#2F5D50]/30 bg-white hover:bg-[#2F5D50] hover:text-white text-xs font-semibold text-[#2F5D50] transition shadow-xs inline-flex items-center gap-1.5" title="Start a fresh brewing session">+ New Session</button>
+      </div>
       <!-- Affinity Recommendation Strip -->
       <div class="bg-white rounded-2xl border border-[#E5DEC9] p-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -278,18 +282,8 @@
                   <div id="liveTimeDeltaBadge" class="text-[10px] text-amber-300 mt-1 min-h-[14px]"></div>
                 </div>
                 <div class="flex items-center gap-2">
-                  <button type="button" id="timerPrevBtn" class="px-3 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium transition">
-                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                  </button>
-                  <button type="button" id="timerStartPauseBtn" class="px-5 py-2.5 rounded-xl bg-[#2F5D50] hover:bg-[#3A7262] text-white text-sm font-semibold inline-flex items-center gap-2 transition shadow-md">
-                    <i data-lucide="play" class="w-4 h-4"></i>
+                  <button type="button" id="timerStartPauseBtn" class="px-6 py-3 rounded-xl bg-[#2F5D50] hover:bg-[#3A7262] text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-md">
                     <span id="timerStartPauseText">Start</span>
-                  </button>
-                  <button type="button" id="timerResetBtn" class="px-3 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium transition">
-                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                  </button>
-                  <button type="button" id="timerNextBtn" class="px-3 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-medium transition">
-                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
                   </button>
                 </div>
               </div>
@@ -344,7 +338,6 @@
                 <span class="text-xs text-[#5C635E]" data-i18n="feedback_sub">Switch steep tabs (#1–#6) to log independent ratings, 1–5 scores & flavor notes for each steep</span>
               </div>
               <div class="flex items-center gap-1.5 flex-wrap">
-                <button type="button" id="newSessionBtn" class="px-2 py-1 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] hover:border-[#2F5D50] text-[11px] font-medium text-[#5C635E] transition" title="Start a fresh brewing session">New Session</button>
                 <button type="button" id="pitcherCombineBtn" class="px-2.5 py-1 rounded-lg border border-[#E5DEC9] bg-[#FAF8F4] text-[11px] font-semibold text-[#5C635E] hover:border-[#2F5D50] transition" data-i18n="btn_pitcher_combine">Combine (Pitcher)</button>
                 <div id="steepFbPicker" class="flex items-center gap-1 flex-wrap"></div>
               </div>
@@ -476,7 +469,7 @@
                 </button>
                 <button type="button" id="endSessionBtn" class="px-4 py-2.5 rounded-xl border-2 border-[#B4652E] bg-[#FFF7ED] hover:bg-[#B4652E] text-[#9A3412] hover:text-white text-sm font-semibold transition shadow-sm inline-flex items-center gap-1.5">
                   <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-                  <span id="endSessionBtnText">End Session (0)</span>
+                  <span id="endSessionBtnText">Edit / End Session (0)</span>
                 </button>
               </div>
             </div>
@@ -1042,9 +1035,10 @@
 
         <div class="px-5 py-3.5 border-t border-[#EFE9DC] bg-[#FAF8F4] flex flex-wrap items-center justify-between gap-2">
           <button type="button" id="discardSessModalBtn" class="hidden px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition">Discard Staged Steeps</button>
-          <div class="flex items-center gap-2 ml-auto">
+          <div class="flex flex-wrap items-center gap-2 ml-auto">
             <button type="button" id="cancelSessModalBtn" class="px-3.5 py-2 rounded-xl border border-[#E5DEC9] bg-white text-xs font-medium text-[#5C635E] hover:bg-[#FAF8F4]">Cancel</button>
-            <button type="button" id="commitSessModalBtn" class="px-4 py-2 rounded-xl bg-[#2F5D50] hover:bg-[#254B40] text-white text-xs font-semibold transition shadow-sm">Save Session to Journal</button>
+            <button type="button" id="saveStagedEditsBtn" class="hidden px-3.5 py-2 rounded-xl border border-[#2F5D50] bg-[#E6F0EC] hover:bg-[#2F5D50] text-[#2F5D50] hover:text-white text-xs font-semibold transition">Save Edits &amp; Continue</button>
+            <button type="button" id="commitSessModalBtn" class="px-4 py-2 rounded-xl bg-[#2F5D50] hover:bg-[#254B40] text-white text-xs font-semibold transition shadow-sm">End &amp; Save to Journal</button>
           </div>
         </div>
       </div>
@@ -3311,9 +3305,10 @@
         const states = [];
         for (let k = 1; k <= baseSteeps.length; k++) {
           const stepTemp = (methodId === 'gongfu' && k >= 4 && baseTemp < 98) ? Math.min(100, baseTemp + 2) : baseTemp;
+          const activeTimerSteep = (rinseOn && methodId !== 'coldbrew') ? ui.steepIndex : (ui.steepIndex + 1);
           const idleSec = (k === 1 && !ui.prewarmed && !rinseOn)
             ? 3600
-            : ((k === (ui.perSteepTarget || 1) && k >= 2) ? getCurrentIdleSec() : 0);
+            : ((k === activeTimerSteep && k >= 2) ? getCurrentIdleSec() : 0);
           const cooled = computeIdleCooledTemp(stepTemp, vessel, idleSec, methodId);
           const actPourTemp = cooled.startTemp;
           const nomSec = baseSteeps[k - 1];
@@ -4536,7 +4531,11 @@
       }
 
       function toggleTimer() {
-        if (ui.timerRunning) { stopTimer(); renderTimerDisplay(); return; }
+        if (ui.timerRunning) {
+          // Cancel accidental start cleanly without recording or altering carryover
+          loadSteepIntoTimer(ui.steepIndex);
+          return;
+        }
         unlockAudio();
         requestWakeLock();
         if (ui.remainingSec <= 0) ui.remainingSec = ui.totalSec;
@@ -4602,6 +4601,10 @@
       function renderI18nStatic() {
         const dict = I18N[state.lang];
         document.getElementById('appTitle').textContent = dict.appTitle;
+        const topSessLbl = document.getElementById('brewTopSessionLabel');
+        if (topSessLbl) topSessLbl.textContent = state.lang === 'zh' ? '當前沖泡茶席' : 'Current Brewing Session';
+        const newSessBtn = document.getElementById('newSessionBtn');
+        if (newSessBtn) newSessBtn.textContent = state.lang === 'zh' ? '+ 開始新茶席' : '+ New Session';
         document.getElementById('appSubtitle').textContent = dict.appSubtitle;
         document.getElementById('teaSearchInput').placeholder = dict.search_placeholder;
 
@@ -4979,7 +4982,9 @@
             const gapLbl = document.getElementById('steepGapLbl');
             if (gapLbl) gapLbl.textContent = state.lang === 'zh' ? '間隔：' : 'Gap:';
             if (gapInp && document.activeElement !== gapInp) {
-              const autoMin = (ui.perSteepTarget || 1) >= 2 ? Math.round(getCurrentIdleSec() / 60) : 0;
+              const tgtK = ui.perSteepTarget || 1;
+              const frozenM = (ui.frozenIdleMin && ui.frozenIdleMin[tgtK] != null) ? ui.frozenIdleMin[tgtK] : null;
+              const autoMin = tgtK >= 2 ? (frozenM != null ? frozenM : Math.round(getCurrentIdleSec() / 60)) : 0;
               gapInp.value = (draft.manualIdleMin != null) ? draft.manualIdleMin : autoMin;
             }
           }
@@ -5130,10 +5135,15 @@
           }
         }
 
+        const startBtn = document.getElementById('timerStartPauseBtn');
         const btnText = document.getElementById('timerStartPauseText');
-        if (ui.timerRunning) btnText.textContent = dict.pause;
-        else if (ui.remainingSec < ui.totalSec && ui.remainingSec > 0) btnText.textContent = dict.resume;
-        else btnText.textContent = dict.start;
+        if (ui.timerRunning) {
+          btnText.textContent = state.lang === 'zh' ? '取消重計' : 'Cancel';
+          if (startBtn) startBtn.className = 'px-4 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-600 text-xs font-semibold inline-flex items-center gap-1.5 transition';
+        } else {
+          btnText.textContent = dict.start;
+          if (startBtn) startBtn.className = 'px-6 py-3 rounded-xl bg-[#2F5D50] hover:bg-[#3A7262] text-white text-sm font-bold inline-flex items-center gap-2 transition shadow-md';
+        }
       }
 
       function renderUnknownTab() {
@@ -6167,6 +6177,10 @@
             const mult = Math.max(0.4, Math.min(2.2, +(actualSec / Math.max(3, cur.sec)).toFixed(2)));
             ui.sessionActualMultipliers[cur.steepNum] = mult;
             getSteepDraft(String(cur.steepNum)).manualSec = actualSec;
+            if (cur.steepNum >= 2 && (!ui.frozenIdleMin || ui.frozenIdleMin[cur.steepNum] == null)) {
+              if (!ui.frozenIdleMin) ui.frozenIdleMin = {};
+              ui.frozenIdleMin[cur.steepNum] = Math.round(getCurrentIdleSec() / 60);
+            }
             recordPhysicalBrew(cur.steepNum, actualSec, cur.temp);
             ui.perSteepTarget = cur.steepNum;
             stampSteepEndClock(true);
@@ -6207,19 +6221,6 @@
         });
 
         document.getElementById('timerStartPauseBtn').addEventListener('click', toggleTimer);
-        document.getElementById('timerResetBtn').addEventListener('click', () => loadSteepIntoTimer(ui.steepIndex));
-        document.getElementById('timerPrevBtn').addEventListener('click', () => { loadSteepIntoTimer(ui.steepIndex - 1); renderBrewTab(); });
-        document.getElementById('timerNextBtn').addEventListener('click', () => {
-          const tea = getTeaById(state.selectedTeaId);
-          const rec = computePersonalizedRecipe(tea, getVesselById(state.selectedVesselId), state.selectedMethod);
-          const cur = rec.timerSteps[ui.steepIndex];
-          if (cur && !cur.isRinse && (ui.totalSec !== ui.recommendedSec || (ui.elapsedSec >= 3 && ui.remainingSec > 0))) {
-            const actualSec = (ui.elapsedSec >= 3 && ui.remainingSec > 0) ? ui.elapsedSec : ui.totalSec;
-            ui.sessionActualMultipliers[cur.steepNum] = +(Math.max(0.4, Math.min(2.2, actualSec / Math.max(5, ui.recommendedSec)))).toFixed(2);
-          }
-          loadSteepIntoTimer(ui.steepIndex + 1);
-          renderBrewTab();
-        });
 
         document.getElementById('prewarmedBtn').addEventListener('click', () => {
           ui.prewarmed = !ui.prewarmed;
@@ -6284,7 +6285,8 @@
           draft.freeText = document.getElementById('steepNoteInput').value.trim();
           const steepArg = (ui.combineMode && ui.combinedSteeps.length > 1) ? [...ui.combinedSteeps].sort((a, b) => a - b) : targetSteep;
           const msg = applyPerSteepFeedback(tea, steepArg, recSec, actualSec, draft, combinedSteepSecs);
-          // NEVER reset the background idle timer when saving/re-saving notes (only start it if no pour end was ever recorded)
+          // Zero any manual extraIdleSec after saving so it never leaks or adds up into the next steep, while preserving real wall-clock lastSteepEndMs
+          ui.extraIdleSec = 0;
           if (!ui.lastSteepEndMs) ui.lastSteepEndMs = Date.now();
           showToast(msg);
           const lastSteep = Array.isArray(steepArg) ? Math.max(...steepArg) : targetSteep;
@@ -7387,9 +7389,11 @@
       }
 
       function updateEndSessionBtn() {
-        const cnt = (state.stagedSession && state.stagedSession.logs) ? state.stagedSession.logs.length : 0;
+        const logCnt = (state.stagedSession && state.stagedSession.logs) ? state.stagedSession.logs.length : 0;
+        const brewCnt = (state.stagedSession && state.stagedSession.brews) ? state.stagedSession.brews.length : 0;
+        const cnt = Math.max(logCnt, brewCnt);
         const txt = document.getElementById('endSessionBtnText');
-        if (txt) txt.textContent = state.lang === 'zh' ? `結束茶席 (${cnt})` : `End Session (${cnt})`;
+        if (txt) txt.textContent = state.lang === 'zh' ? `編輯／結束茶席 (${cnt})` : `Edit / End Session (${cnt})`;
       }
 
       function deriveTagsFromScores(sc) {
@@ -7426,7 +7430,7 @@
         const isCommit = ui.sessModalMode === 'commit';
         const m = data.meta;
         document.getElementById('sessModalTitle').textContent = isCommit
-          ? (isZh ? '結束茶席 — 檢視與編輯紀錄' : 'End Session — Review & Edit')
+          ? (isZh ? '編輯／結束本次茶席' : 'Edit / End Current Session')
           : (isZh ? '編輯已存茶席紀錄' : 'Edit Saved Session');
         document.getElementById('sessModalSub').textContent = `${isZh ? m.teaNameZh : m.teaNameEn} · ${m.vesselName} · ${m.waterSummary}`;
         document.getElementById('sessModalNoteLbl').textContent = isZh ? '本次茶席總結筆記（選填）' : 'Overall Session Note (optional)';
@@ -7434,8 +7438,13 @@
         document.getElementById('sessModalAddBrewBtn').textContent = isZh ? '+ 新增一泡' : '+ Add Steep';
         document.getElementById('sessModalSteepsHdr').textContent = isZh ? '品飲回饋（品飲溫度・1–5 分・風味標籤・備註）' : 'Tasting Feedback (Cup Temp · Scores · Notes)';
         document.getElementById('sessModalPhotoUploadLbl').textContent = m.photo ? (isZh ? '更換茶席照' : 'Change Photo') : (isZh ? '新增茶席照' : 'Add Session Photo');
+        const saveStagedBtn = document.getElementById('saveStagedEditsBtn');
+        if (saveStagedBtn) {
+          saveStagedBtn.classList.toggle('hidden', !isCommit);
+          saveStagedBtn.textContent = isZh ? '暫存修改並繼續沖泡' : 'Save Edits & Continue';
+        }
         document.getElementById('commitSessModalBtn').textContent = isCommit
-          ? (isZh ? '確認存入茶席日誌' : 'Save Session to Journal')
+          ? (isZh ? '結束並存入茶席日誌' : 'End & Save to Journal')
           : (isZh ? '儲存變更' : 'Save Changes');
         document.getElementById('discardSessModalBtn').textContent = isZh ? '放棄暫存紀錄' : 'Discard Staged Steeps';
         document.getElementById('discardSessModalBtn').classList.toggle('hidden', !isCommit);
@@ -7664,10 +7673,6 @@
       document.getElementById('steepIdleMinInput').addEventListener('input', e => {
         const mins = Math.max(0, Number(e.target.value) || 0);
         getSteepDraft(getActiveFeedbackKey()).manualIdleMin = mins;
-        ui.extraIdleSec = mins * 60;
-        ui.lastSteepEndMs = Date.now();
-        loadSteepIntoTimer(ui.steepIndex);
-        renderBrewTab();
       });
       document.getElementById('steepCombinedTimeSummary').addEventListener('input', e => {
         const n = e.target.getAttribute('data-comb-sec');
@@ -7820,6 +7825,30 @@
         const bIdx = Number(delBtn.getAttribute('data-sm-brew-del'));
         ui.sessModalData.brews.splice(bIdx, 1);
         renderSessionEditorModal();
+      });
+
+      document.getElementById('saveStagedEditsBtn').addEventListener('click', () => {
+        if (!ui.sessModalData || ui.sessModalMode !== 'commit') return;
+        const { meta, logs } = ui.sessModalData;
+        const brews = (ui.sessModalData.brews || []).slice().sort((a, b) => a.steepNum - b.steepNum);
+        state.stagedSession = {
+          meta: JSON.parse(JSON.stringify(meta)),
+          brews: JSON.parse(JSON.stringify(brews)),
+          logs: JSON.parse(JSON.stringify(logs))
+        };
+        // Keep active brew drafts & locked steep times in sync with edited brews
+        brews.forEach(b => {
+          const d = getSteepDraft(String(b.steepNum));
+          d.manualSec = b.sec;
+          d.actualSec = b.sec;
+          d.manualIdleMin = b.idleMin;
+        });
+        retrainModelFromLogs();
+        saveState();
+        updateEndSessionBtn();
+        closeSessModal();
+        renderAll();
+        showToast(state.lang === 'zh' ? '已暫存茶席修改，可繼續沖泡！' : 'Edits saved temporarily — continuing session!');
       });
 
       document.getElementById('commitSessModalBtn').addEventListener('click', () => {
